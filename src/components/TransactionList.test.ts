@@ -1,5 +1,5 @@
 import { createElement } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import TransactionList from './TransactionList'
 import type { Transaction } from '../types'
@@ -30,6 +30,24 @@ it('opens management to select records and cancels without deleting', () => {
   fireEvent.click(screen.getByText('선택 취소'))
   expect(screen.queryByText('1개 선택됨')).toBeNull()
   expect(onBulkDelete).not.toHaveBeenCalled()
+})
+
+it('keeps the selection until a bulk delete is confirmed', () => {
+  const onBulkDelete = vi.fn()
+  render(createElement(TransactionList, {
+    transactions: [{ id: 'lunch', type: 'expense', amount: 9000, category: '식비', description: '점심 식사', date: '2026-09-11', createdAt: 1 }],
+    yearMonth: '2026-09', onEdit: vi.fn(), onDelete: vi.fn(), onBulkDelete,
+  }))
+  fireEvent.click(screen.getByText('관리'))
+  fireEvent.click(screen.getByRole('button', { name: '선택' }))
+  fireEvent.click(screen.getByText('점심 식사').closest('[role="button"]')!)
+  fireEvent.click(screen.getByRole('button', { name: '삭제' }))
+  expect(onBulkDelete).toHaveBeenCalledWith(['lunch'], expect.any(Function))
+  // 확인창에서 취소한 경우: 선택이 그대로 남아 있어야 한다
+  expect(screen.getByText('1개 선택됨')).toBeTruthy()
+  // 삭제를 확인하면 선택 모드가 끝난다
+  act(() => onBulkDelete.mock.calls[0][1]())
+  expect(screen.queryByText('1개 선택됨')).toBeNull()
 })
 
 it('filters income without opening advanced filters and restores all records', async () => {

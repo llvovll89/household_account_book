@@ -178,8 +178,8 @@ it('deletes the replaced receipt by its stored URL, and the receipt of a deleted
     expect(deleteReceiptImage).toHaveBeenCalledExactlyOnceWith('https://old')
 
     const { result: deleting } = render(null)
+    // 화면이 '실행 취소' 유예를 마친 뒤 호출하므로 확인창 없이 바로 지운다
     act(() => deleting.current.handleDeleteTransaction('tx'))
-    act(() => dispatchUI.mock.lastCall![0].onConfirm())
     expect(deleteReceiptImage).toHaveBeenLastCalledWith('https://new')
     expect(transactions).toEqual([])
   } finally {

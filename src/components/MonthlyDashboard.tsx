@@ -63,7 +63,7 @@ function HealthArc({ score }: { score: number }) {
   return (
     <div className="relative shrink-0" style={{ width: 130, height: 78 }}>
       <svg width={130} height={78} viewBox="0 0 130 78">
-        <path d="M 10 68 A 55 55 0 0 1 120 68" fill="none" stroke="#2C2C2E" strokeWidth={11} strokeLinecap="round" />
+        <path d="M 10 68 A 55 55 0 0 1 120 68" fill="none" style={{ stroke: 'var(--raised)' }} strokeWidth={11} strokeLinecap="round" />
         <path d="M 10 68 A 55 55 0 0 1 120 68" fill="none" stroke={color} strokeWidth={11} strokeLinecap="round"
           strokeDasharray={`${fill} ${arcLen}`}
           style={{ transition: 'stroke-dasharray 0.9s cubic-bezier(0.32, 0.72, 0, 1)' }} />
@@ -90,7 +90,7 @@ function PaydayRing({ daysLeft }: { daysLeft: number }) {
   return (
     <div className="relative shrink-0" style={{ width: 64, height: 64 }}>
       <svg width={64} height={64} viewBox="0 0 64 64" style={{ transform: 'rotate(-90deg)' }}>
-        <circle cx={32} cy={32} r={r} fill="none" stroke="#2C2C2E" strokeWidth={5} />
+        <circle cx={32} cy={32} r={r} fill="none" style={{ stroke: 'var(--raised)' }} strokeWidth={5} />
         <circle cx={32} cy={32} r={r} fill="none" stroke={color} strokeWidth={5}
           strokeLinecap="round"
           strokeDasharray={`${filled * circ} ${circ}`}
@@ -881,7 +881,7 @@ export default function MonthlyDashboard({ transactions, budgets, recurring, goa
                       {budgetPct}%
                     </span>
                   ) : (
-                    <span className="text-[10px] font-bold num text-muted w-7 text-right shrink-0">{pct}%</span>
+                    <span className="text-[10px] font-bold num text-muted w-8 text-right shrink-0">{pct}%</span>
                   )}
                 </div>
               )
@@ -1002,7 +1002,7 @@ export default function MonthlyDashboard({ transactions, budgets, recurring, goa
             type="button"
             onClick={() => setShowBudget(true)}
             aria-label="예산 관리 열기"
-            className="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-tone-red/20 text-expense hover:bg-tone-red/30 transition-colors"
+            className="shrink-0 px-3 min-h-10 rounded-lg text-[11px] font-bold bg-tone-red/20 text-expense hover:bg-tone-red/30 transition-colors"
           >
             예산 관리
           </button>
@@ -1022,7 +1022,7 @@ export default function MonthlyDashboard({ transactions, budgets, recurring, goa
             type="button"
             onClick={() => setShowBudget(true)}
             aria-label="예산 관리 열기"
-            className="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-tone-amber/20 text-warning hover:bg-tone-amber/30 transition-colors"
+            className="shrink-0 px-3 min-h-10 rounded-lg text-[11px] font-bold bg-tone-amber/20 text-warning hover:bg-tone-amber/30 transition-colors"
           >
             예산 관리
           </button>
@@ -1176,7 +1176,7 @@ export default function MonthlyDashboard({ transactions, budgets, recurring, goa
                 {!item.done && item.id === 'recurring' && !isFutureMonth && (
                   <button
                     onClick={() => onApplyRecurring(pendingRecurring)}
-                    className="text-[10px] px-2 py-0.5 rounded-md bg-tone-blue/20 text-accent font-bold"
+                    className="text-[11px] px-2.5 min-h-9 rounded-md bg-tone-blue/20 text-accent font-bold"
                   >
                     {item.actionLabel}
                   </button>
@@ -1184,7 +1184,7 @@ export default function MonthlyDashboard({ transactions, budgets, recurring, goa
                 {!item.done && item.id === 'budget' && (
                   <button
                     onClick={() => setShowBudget(true)}
-                    className="text-[10px] px-2 py-0.5 rounded-md bg-tone-red/20 text-tone-red-soft font-bold"
+                    className="text-[11px] px-2.5 min-h-9 rounded-md bg-tone-red/20 text-tone-red-soft font-bold"
                   >
                     {item.actionLabel}
                   </button>
@@ -1192,7 +1192,7 @@ export default function MonthlyDashboard({ transactions, budgets, recurring, goa
                 {!item.done && item.id === 'balance' && (
                   <button
                     onClick={() => setShowBudget(true)}
-                    className="text-[10px] px-2 py-0.5 rounded-md bg-tone-amber/20 text-warning font-bold"
+                    className="text-[11px] px-2.5 min-h-9 rounded-md bg-tone-amber/20 text-warning font-bold"
                   >
                     {item.actionLabel}
                   </button>
@@ -1212,7 +1212,7 @@ export default function MonthlyDashboard({ transactions, budgets, recurring, goa
                   <button
                     key={category}
                     onClick={() => handleOpenSpendingFocus(category)}
-                    className="px-2.5 py-1 rounded-lg bg-tone-red/12 text-tone-red-pale hover:bg-tone-red/20 text-[10px] font-bold transition-colors"
+                    className="px-3 min-h-9 rounded-lg bg-tone-red/12 text-tone-red-pale hover:bg-tone-red/20 text-[11px] font-bold transition-colors"
                   >
                     {CATEGORY_EMOJI[category] ?? '📦'} {category} · {fmtShort(amount)}
                   </button>
@@ -1470,7 +1470,7 @@ export default function MonthlyDashboard({ transactions, budgets, recurring, goa
               <div className="relative flex-1 h-2 bg-raised rounded-full overflow-hidden">
                 <div className="h-full rounded-full bg-action text-on-action transition-all duration-700" style={{ width: `${spendingPace.timePct}%` }} />
               </div>
-              <span className="text-[9px] text-accent font-bold num w-6 text-right shrink-0">{spendingPace.timePct}%</span>
+              <span className="text-[9px] text-accent font-bold num w-8 text-right shrink-0">{spendingPace.timePct}%</span>
             </div>
             {spendingPace.spendPct !== null && (
               <div className="flex items-center gap-2">
@@ -1480,7 +1480,7 @@ export default function MonthlyDashboard({ transactions, budgets, recurring, goa
                   {/* today marker */}
                   <div className="absolute top-0 bottom-0 w-px bg-white/40" style={{ left: `${spendingPace.timePct}%` }} />
                 </div>
-                <span className="text-[9px] font-bold num w-6 text-right shrink-0" style={{ color: spendingPace.onTrack ? '#2ACF6A' : '#F25260' }}>{spendingPace.spendPct}%</span>
+                <span className="text-[9px] font-bold num w-8 text-right shrink-0" style={{ color: spendingPace.onTrack ? '#2ACF6A' : '#F25260' }}>{spendingPace.spendPct}%</span>
               </div>
             )}
           </div>
@@ -1559,7 +1559,7 @@ export default function MonthlyDashboard({ transactions, budgets, recurring, goa
                         )}
                       </div>
                       <span className={`text-[9px] font-bold ${day.isToday ? 'text-accent' : isUnavailable ? 'text-tone-faint' : 'text-muted'}`}>{day.label}</span>
-                      <span className="text-[8px] num text-muted">
+                      <span className="tight-cell-text num text-muted">
                         {day.amount !== null && day.amount > 0 ? fmtShort(day.amount) : ''}
                       </span>
                     </div>
@@ -1619,7 +1619,7 @@ export default function MonthlyDashboard({ transactions, budgets, recurring, goa
                     className="w-full rounded-t-md transition-all duration-700"
                     style={{
                       height: slot.amount > 0 ? `${Math.max(8, slot.pct)}%` : '4%',
-                      backgroundColor: isPeak ? '#3D8EF8' : slot.amount > 0 ? '#3D8EF8' : '#2C2C2E',
+                      backgroundColor: isPeak || slot.amount > 0 ? 'var(--tone-blue)' : 'var(--raised)',
                       opacity: isPeak ? 1 : slot.amount > 0 ? 0.4 + (slot.pct / 100) * 0.35 : 1,
                       boxShadow: isPeak ? '0 0 8px rgba(61,142,248,0.6)' : 'none',
                     }}

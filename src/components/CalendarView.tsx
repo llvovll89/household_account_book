@@ -125,12 +125,12 @@ export default function CalendarView({ transactions, yearMonth, onEdit, onDelete
                     {hasData && (
                       <div className="flex flex-col items-center gap-0.5 mt-0.5">
                         {cell.expense > 0 && (
-                          <span className="text-[10px] font-semibold text-expense leading-none num">
+                          <span className="tight-cell-text font-semibold text-expense leading-none num">
                             -{cell.expense >= 10000 ? `${Math.round(cell.expense / 10000)}만` : fmt(cell.expense)}
                           </span>
                         )}
                         {cell.income > 0 && (
-                          <span className="text-[10px] font-semibold text-income leading-none num">
+                          <span className="tight-cell-text font-semibold text-income leading-none num">
                             +{cell.income >= 10000 ? `${Math.round(cell.income / 10000)}만` : fmt(cell.income)}
                           </span>
                         )}
@@ -141,7 +141,7 @@ export default function CalendarView({ transactions, yearMonth, onEdit, onDelete
                     {hasData && (
                       <div
                         className="w-1 h-1 rounded-full mt-0.5"
-                        style={{ backgroundColor: net >= 0 ? '#2ACF6A' : '#F25260' }}
+                        style={{ backgroundColor: net >= 0 ? 'var(--tone-green)' : 'var(--tone-red)' }}
                       />
                     )}
                   </>
@@ -228,27 +228,27 @@ export default function CalendarView({ transactions, yearMonth, onEdit, onDelete
                       <div className="flex items-center gap-1 shrink-0">
                         <span
                           className="text-[14px] font-bold num"
-                          style={{ color: t.type === 'income' ? '#2ACF6A' : '#F1F3F6' }}
+                          style={{ color: t.type === 'income' ? 'var(--income)' : 'var(--text)' }}
                         >
                           {t.type === 'income' ? '+' : '-'}{fmt(t.amount)}원
                         </span>
-                        <div className="flex gap-0.5 ml-1">
+                        <div className="flex -my-2 ml-1">
                           <button
                             onClick={() => {
                               closeModal()
                               onEdit(t)
                             }}
                             aria-label={`${t.category} 내역 수정`}
-                            className="p-1.5 rounded-xl hover:bg-tone-blue/15 text-muted hover:text-tone-blue transition-colors"
+                            className="w-11 h-11 flex items-center justify-center rounded-xl hover:bg-tone-blue/15 text-muted hover:text-tone-blue transition-colors"
                           >
-                            <Pencil size={12} />
+                            <Pencil size={14} />
                           </button>
                           <button
                             onClick={() => onDelete(t.id)}
                             aria-label={`${t.category} 내역 삭제`}
-                            className="p-1.5 rounded-xl hover:bg-tone-red/15 text-muted hover:text-tone-red transition-colors"
+                            className="w-11 h-11 flex items-center justify-center rounded-xl hover:bg-tone-red/15 text-muted hover:text-tone-red transition-colors"
                           >
-                            <Trash2 size={12} />
+                            <Trash2 size={14} />
                           </button>
                         </div>
                       </div>

@@ -1050,7 +1050,7 @@ export default function App() {
                         onFocus={prefetchHelp}
                         onTouchStart={prefetchHelp}
                         aria-label="사용 가이드"
-                        className="pointer-events-auto absolute left-5 bottom-fab-safe w-10 h-10 bg-surface border border-white/10 hover:bg-tone-chip active:scale-95 text-muted hover:text-white rounded-full flex items-center justify-center transition-all text-sm font-bold"
+                        className="pointer-events-auto absolute left-5 bottom-fab-safe w-11 h-11 bg-surface border border-white/10 hover:bg-tone-chip active:scale-95 text-muted hover:text-white rounded-full flex items-center justify-center transition-all text-sm font-bold"
                     >
                         ?
                     </button>

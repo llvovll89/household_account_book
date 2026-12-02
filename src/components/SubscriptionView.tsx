@@ -295,8 +295,8 @@ export default function SubscriptionView({ subscriptions, addTrigger, onChange, 
                   <div className="flex gap-1 shrink-0">
                     {confirmingId === sub.id ? (
                       <>
-                        <button onClick={() => setConfirmingId(null)} className="px-2 h-7 rounded-lg bg-raised text-muted text-[10px] font-bold">취소</button>
-                        <button onClick={() => confirmDelete(sub.id)} className="px-2 h-7 rounded-lg bg-tone-red/20 text-expense text-[10px] font-bold">삭제</button>
+                        <button onClick={() => setConfirmingId(null)} className="px-3 h-11 rounded-lg bg-raised text-muted text-xs font-bold">취소</button>
+                        <button onClick={() => confirmDelete(sub.id)} className="px-3 h-11 rounded-lg bg-tone-red/20 text-expense text-xs font-bold">삭제</button>
                       </>
                     ) : (
                       <>
@@ -372,7 +372,7 @@ export default function SubscriptionView({ subscriptions, addTrigger, onChange, 
             {/* 헤더 */}
             <div className="flex items-center justify-between mb-1">
               <p className="text-base font-bold text-white">{editing ? '구독 수정' : '구독 추가'}</p>
-              <button onClick={() => setShowSheet(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-raised text-muted">
+              <button onClick={() => setShowSheet(false)} aria-label="닫기" className="w-11 h-11 flex items-center justify-center rounded-full bg-raised text-muted">
                 <X size={16} />
               </button>
             </div>
@@ -507,7 +507,7 @@ export default function SubscriptionView({ subscriptions, addTrigger, onChange, 
                       className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors"
                       style={active && c
                         ? { background: c.bg, color: c.text }
-                        : { background: '#252A3F', color: '#4E5968' }
+                        : { background: 'var(--raised)', color: 'var(--muted)' }
                       }
                     >
                       {cat}
