@@ -148,6 +148,9 @@ select option { background: var(--surface); color: var(--text); }
 .summary-record { border-radius: 10px; background: var(--action); color: var(--on-action); font-weight: 600; }
 .ledger-add-button { background: var(--action); color: var(--on-action); border: 1px solid #ffffff1f; border-radius: 12px; box-shadow: 0 6px 20px #10182026; }
 .ledger-add-button:hover { background: var(--action-hover); }
+/* Open speed dial: the button turns into a neutral "닫기" so it doesn't compete with the 수입/지출 items. */
+.ledger-add-button[aria-expanded="true"],
+.ledger-add-button[aria-expanded="true"]:hover { background: var(--raised); color: var(--text); border-color: var(--line); }
 .quick-entry { display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 0 17px; min-width: 126px; height: 48px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 6px 20px #10182020; font-size: 14px; font-weight: 600; }
 .quick-entry-income { color: var(--income); }
 .quick-entry-expense { color: var(--expense); }
@@ -333,7 +336,17 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .transaction-tools[open] summary { color: var(--accent); border-color: var(--accent); }
 .transaction-tools-options { position: absolute; top: calc(100% + 8px); right: 0; min-width: 156px; padding: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; box-shadow: 0 8px 24px #10182020; z-index: 20; }
 .transaction-tools-options button { width: 100%; justify-content: flex-start; }
+/* Without :has() the bulk bar stays stacked above the floating buttons (9rem). */
 .transaction-bulk-bar { bottom: calc(9rem + env(safe-area-inset-bottom, 0px)); }
+@supports selector(:has(*)) {
+  /* While records are selected, the bulk bar takes the floating buttons' place instead of stacking above them. */
+  .transaction-bulk-bar { bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)); }
+  body:has(.transaction-bulk-bar) .ledger-floating-actions { visibility: hidden; }
+  body:has(.transaction-bulk-bar) :is(.bottom-toast-safe, .bottom-banner-safe) { bottom: calc(13.5rem + env(safe-area-inset-bottom, 0px)); }
+  /* Open speed dial: lift toasts and the install banner above the second dial item (12.25rem + 3rem). */
+  body:has(.ledger-add-button[aria-expanded="true"]) :is(.bottom-toast-safe, .bottom-banner-safe) { bottom: calc(15.75rem + env(safe-area-inset-bottom, 0px)); }
+}
+#transaction-active-filters > button { min-height: 36px; padding-inline: 12px; }
 .transaction-bulk-bar > div { flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 100%; padding: 10px 12px; }
 .transaction-bulk-bar button { min-height: 44px; }
 @media (min-width: 1024px) { .transaction-bulk-bar { left: 224px; bottom: 28px; } }
@@ -395,3 +408,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   --tone-faint: #c4ccd5; --fg-strong: var(--text); --tone-red-soft: var(--expense); --tone-red-pale: var(--expense);
   --tone-green-pale: var(--income); --tone-teal-pale: #24665c; --tone-blue-pale: var(--text);
 }
+/* Readability floor: arbitrary 8–10px text is raised to 11px. Dense calendar cells opt out with .tight-cell-text. */
+[class~="text-[8px]"], [class~="text-[9px]"], [class~="text-[10px]"] { font-size: 11px; }
+.tight-cell-text { font-size: 10px; }
+/* Memo card pastel backgrounds (MemoSection CARD_COLORS). */
+:root { --memo-card-0: #1a1f2e; --memo-card-1: #1e1a2e; --memo-card-2: #1a2420; --memo-card-3: #21191a; --memo-card-4: #1a1e2c; --memo-card-5: #1e2018; --memo-card-6: #1c1e28; }
+:root[data-theme="light"] { --memo-card-0: #eef2fa; --memo-card-1: #f2eef9; --memo-card-2: #ecf5f0; --memo-card-3: #f9eeee; --memo-card-4: #edf0f7; --memo-card-5: #f3f4ea; --memo-card-6: #f0f1f6; }

@@ -48,7 +48,7 @@ interface Props {
     onAddTransaction?: () => void;
     onEdit: (t: Transaction) => void;
     onDelete: (id: string) => void;
-    onBulkDelete?: (ids: string[]) => void;
+    onBulkDelete?: (ids: string[], onConfirmed?: () => void) => void;
     onBulkEdit?: (ids: string[], category: string) => void;
     onArchiveDone?: (transactionIds: string[]) => void;
     onOpenTagManager?: () => void;
@@ -442,6 +442,14 @@ export default function TransactionList({
     const monthTx = useMemo(
         () => transactions.filter((t) => t.date.startsWith(yearMonth)),
         [transactions, yearMonth],
+    );
+    // 실행 취소를 기다리는 내역은 캘린더에서도 바로 숨긴다.
+    const calendarTransactions = useMemo(
+        () =>
+            pendingDeleteIds.size === 0
+                ? transactions
+                : transactions.filter((t) => !pendingDeleteIds.has(t.id)),
+        [transactions, pendingDeleteIds],
     );
 
     const latestMonthDate = useMemo(() => {
@@ -1091,11 +1099,11 @@ export default function TransactionList({
             {/* 캘린더 뷰 */}
             {viewMode === "calendar" && (
                 <CalendarView
-                    transactions={transactions}
+                    transactions={calendarTransactions}
                     yearMonth={yearMonth}
                     onAddTransaction={onAddTransaction}
                     onEdit={onEdit}
-                    onDelete={onDelete}
+                    onDelete={handleDeleteWithUndo}
                 />
             )}
 
@@ -2829,8 +2837,8 @@ export default function TransactionList({
                                                                                     color:
                                                                                         t.type ===
                                                                                         "income"
-                                                                                            ? "#2ACF6A"
-                                                                                            : "#FF8D98",
+                                                                                            ? "var(--income)"
+                                                                                            : "var(--expense)",
                                                                                 }}
                                                                             >
                                                                                 {t.type ===
@@ -2984,10 +2992,14 @@ export default function TransactionList({
                         )}
                         <button
                             onClick={() => {
+                                // 확인창에서 취소하면 선택을 그대로 두고, 삭제를 확인했을 때만 선택 모드를 끝낸다.
+                                const exitSelection = () => {
+                                    setIsSelectionMode(false);
+                                    setSelectedIds(new Set());
+                                };
                                 if (onBulkDelete)
-                                    onBulkDelete([...selectedIds]);
-                                setIsSelectionMode(false);
-                                setSelectedIds(new Set());
+                                    onBulkDelete([...selectedIds], exitSelection);
+                                else exitSelection();
                             }}
                             className="flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-tone-red/20 text-expense font-bold text-sm"
                         >
@@ -3016,7 +3028,8 @@ export default function TransactionList({
                             </div>
                             <button
                                 onClick={() => setShowBulkCategoryPicker(false)}
-                                className="w-8 h-8 flex items-center justify-center rounded-full bg-raised"
+                                aria-label="닫기"
+                                className="w-11 h-11 flex items-center justify-center rounded-full bg-raised"
                             >
                                 <X size={16} className="text-muted" />
                             </button>

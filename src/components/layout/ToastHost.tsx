@@ -27,11 +27,12 @@ export function ToastHost() {
   }, [])
 
   if (!toastMsg) return null
+  // z-[75]: 캘린더 시트·확인창(z-70) 위에 띄워 시트 안에서 지운 내역도 '실행 취소'를 누를 수 있게 한다. 날짜 팝오버(80)보다는 아래.
   return (
     <div
       role={toastVariant === 'error' ? 'alert' : 'status'}
       aria-atomic="true"
-      className={`fixed bottom-toast-safe left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2.5rem)] max-w-sm ${toastAction ? 'pointer-events-auto' : 'pointer-events-none'}`}
+      className={`fixed bottom-toast-safe left-1/2 -translate-x-1/2 z-[75] w-[calc(100%-2.5rem)] max-w-sm ${toastAction ? 'pointer-events-auto' : 'pointer-events-none'}`}
     >
       <div className="flex items-center gap-3 bg-surface border border-[rgba(255,255,255,0.08)] rounded-2xl px-4 py-3 shadow-xl">
         {toastVariant === 'success' && <CheckCircle2 size={16} className="text-income shrink-0" />}
@@ -46,7 +47,7 @@ export function ToastHost() {
               setToastMsg(null)
               setToastAction(null)
             }}
-            className="shrink-0 text-[13px] font-bold text-accent hover:text-accent transition-colors px-2 py-1 rounded-lg hover:bg-tone-blue/10"
+            className="shrink-0 min-h-11 -my-2 px-3 text-[13px] font-bold text-accent transition-colors rounded-lg hover:bg-tone-blue/10"
           >
             {toastAction.label}
           </button>

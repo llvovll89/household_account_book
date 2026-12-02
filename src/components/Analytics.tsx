@@ -1336,7 +1336,7 @@ export default function Analytics({
                                                         backgroundColor:
                                                             cell.amt > 0
                                                                 ? `rgba(242,82,96,${(0.18 + cell.intensity * 0.72).toFixed(2)})`
-                                                                : "#2C2C2E",
+                                                                : "var(--raised)",
                                                         outline: cell.isToday
                                                             ? "1px solid #3D8EF8"
                                                             : "none",
