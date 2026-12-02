@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Transaction } from '../types'
 
 vi.mock('../firebase/firebase', () => ({
-  db: {},
+  getDb: async () => ({}),
 }))
 
 vi.mock('firebase/firestore', () => ({
@@ -17,6 +17,7 @@ import {
   clearLocalData,
   getLocalStorageUsageBytes,
   hasLocalMigratableData,
+  hasPendingSync,
   loadSettings,
   loadTransactions,
   loadRecurring,
@@ -26,6 +27,7 @@ import {
   loadBudgets,
   saveBudgets,
   mergeLocalIntoFirebase,
+  mergeSettings,
   resetAllData,
   StorageConflictError,
   saveTransactions,
@@ -91,7 +93,7 @@ describe('storage util', () => {
     vi.mocked(getDoc).mockRejectedValue(new Error('offline'))
     await expect(save()).rejects.toThrow('offline')
     expect(JSON.parse(localStorage.getItem(key)!)).toEqual(value)
-    expect(localStorage.getItem('hb_pending_sync')).toBe('true')
+    expect(hasPendingSync()).toBe(true)
     expect(localStorage.getItem('hb_firebase_cache')).toBe('true')
     expect(await load()).toEqual(value)
   })
@@ -269,7 +271,7 @@ describe('storage util', () => {
     const saved = JSON.parse(localStorage.getItem('hb_transactions') ?? '[]')
     expect(saved).toHaveLength(1)
     expect(saved[0].id).toBe('tx-new')
-    expect(localStorage.getItem('hb_pending_sync')).toBe('true')
+    expect(hasPendingSync()).toBe(true)
   })
 
   it('saveTransactions는 충돌 오류 시 pending_sync를 남기고 로컬 데이터는 유지한다', async () => {
@@ -304,7 +306,7 @@ describe('storage util', () => {
     const cached = JSON.parse(localStorage.getItem('hb_transactions') ?? '[]')
     expect(cached).toHaveLength(1)
     expect(cached[0].id).toBe('tx-conflict')
-    expect(localStorage.getItem('hb_pending_sync')).toBe('true')
+    expect(hasPendingSync()).toBe(true)
     expect(localStorage.getItem('hb_firebase_cache')).toBe('true')
   })
 
@@ -358,7 +360,7 @@ describe('storage util', () => {
 
     await expect(mergeLocalIntoFirebase()).rejects.toBe(conflict)
     expect(localStorage.getItem('hb_transactions')).not.toBeNull()
-    expect(localStorage.getItem('hb_pending_sync')).toBe('true')
+    expect(hasPendingSync()).toBe(true)
   })
 
   it('mergeLocalIntoFirebase는 원격 저장 실패 시 로컬을 병합된(원격+로컬) 데이터로 갱신한다', async () => {
@@ -396,7 +398,7 @@ describe('storage util', () => {
     const saved = JSON.parse(localStorage.getItem('hb_transactions') ?? '[]')
     expect(saved).toHaveLength(2)
     expect(saved.map((t: Transaction) => t.id).sort()).toEqual(['tx-local-only', 'tx-remote-only'])
-    expect(localStorage.getItem('hb_pending_sync')).toBe('true')
+    expect(hasPendingSync()).toBe(true)
   })
 
   it('resetAllData(로컬 모드)는 모든 키를 지우고 백업 키를 남기지 않는다', async () => {
@@ -490,4 +492,33 @@ it('rejects a quota failure and preserves previously saved transactions', async 
   } finally {
     spy.mockRestore()
   }
+})
+
+describe('mergeSettings', () => {
+  const base = {
+    payday: null, cardBillingDay: null, customExpenseCategories: [], customIncomeCategories: [],
+    transactionTemplates: [], autoCategoryRules: [], hiddenWidgets: [],
+  }
+  const defaults = [
+    { id: 'cash', type: 'cash' as const, label: '현금' },
+    { id: 'check_1', type: 'check' as const, label: '체크카드' },
+    { id: 'credit_1', type: 'credit' as const, label: '신용카드', billingDay: 25 },
+  ]
+  const remoteCard = { id: 'card_hd', type: 'credit' as const, label: '현대카드', billingDay: 14 }
+
+  it('keeps the account payment methods and display settings when local only has migrated defaults', () => {
+    const merged = mergeSettings(
+      { ...base, userPaymentMethods: [remoteCard], swipeSensitivity: 'high', hiddenWidgets: ['subscription-alert'] },
+      { ...base, userPaymentMethods: defaults, swipeSensitivity: 'medium' },
+    )
+    expect(merged.userPaymentMethods).toEqual([remoteCard])
+    expect(merged.swipeSensitivity).toBe('high')
+    expect(merged.hiddenWidgets).toEqual(['subscription-alert'])
+  })
+
+  it('adds cards created locally without dropping the account cards', () => {
+    const localCard = { id: 'card_new', type: 'check' as const, label: '새 체크' }
+    const merged = mergeSettings({ ...base, userPaymentMethods: [remoteCard] }, { ...base, userPaymentMethods: [...defaults, localCard] })
+    expect(merged.userPaymentMethods.map((m) => m.id)).toEqual(['card_hd', 'cash', 'check_1', 'credit_1', 'card_new'])
+  })
 })

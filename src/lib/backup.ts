@@ -9,6 +9,7 @@ const text: Reader = (v, p) => typeof v === 'string' ? v : invalid(p)
 const nonempty: Reader = (v, p) => typeof v === 'string' && v.trim() ? v : invalid(p)
 const bool: Reader = (v, p) => typeof v === 'boolean' ? v : invalid(p)
 const money: Reader = (v, p) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : invalid(p)
+const integer: Reader = (v, p) => typeof v === 'number' && Number.isSafeInteger(v) ? v : invalid(p)
 const decimal: Reader = (v, p) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= Number.MAX_SAFE_INTEGER ? v : invalid(p)
 const range = (min: number, max: number): Reader => (v, p) => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max ? v : invalid(p)
 const choice = (...values: unknown[]): Reader => (v, p) => values.includes(v) ? v : invalid(p)
@@ -49,20 +50,23 @@ const type = choice('income', 'expense')
 const day = range(1, 31)
 const payment = { paymentMethod: optional(choice('cash', 'check', 'credit', 'card', 'transfer')), paymentMethodId: optional(text) }
 const baseEntry = { id: nonempty, type, amount: money, category: nonempty, description: text, createdAt: money, ...payment }
-const transaction = object({ ...baseEntry, date, dateEnd: optional(emptyOr(date)), tags: optional(list(text)), creditBillingDay: optional(day), receiptImageUrl: optional(url), loanPrincipal: optional(money), loanInterest: optional(money) })
+const transaction = object({ ...baseEntry, date, dateEnd: optional(emptyOr(date)), tags: optional(list(text)), creditBillingDay: optional(day), receiptImageUrl: optional(url), loanPrincipal: optional(money), loanInterest: optional(money), loanId: optional(text) })
 const memo = object({ id: nonempty, title: text, content: text, pinned: bool, createdAt: money, updatedAt: money, date: optional(emptyOr(date)), dateEnd: optional(emptyOr(date)), category: optional(text) })
 const budget = object({ category: nonempty, limit: money, carryover: optional(bool), yearMonth: optional(month) })
 const recurring = object({ ...baseEntry, frequency: optional(choice('monthly', 'weekly', 'biweekly')), dayOfMonth: day, weekday: optional(range(0, 6)), lastAppliedMonth: emptyOr(month), lastAppliedDate: optional(emptyOr(date)), creditBillingDay: optional(day) })
-const subscription = object({ id: nonempty, name: nonempty, amount: decimal, currency: choice('KRW', 'USD'), billingDay: day, category: nonempty, memo: text, color: optional(text), createdAt: money })
+const subscription = object({ id: nonempty, name: nonempty, amount: decimal, currency: choice('KRW', 'USD'), billingDay: day, cycle: optional(choice('monthly', 'yearly')), billingMonth: optional(range(1, 12)), recurringId: optional(text), category: nonempty, memo: text, color: optional(text), createdAt: money })
 const goal = object({ id: nonempty, name: nonempty, targetAmount: money, currentAmount: money, emoji: text, color: text, deadline: optional(emptyOr(date)), memo: text, createdAt: money, linkedCategory: optional(text), linkedTags: optional(list(text)) })
 const settings = object({
   payday: nullable((v, p) => v === 'last' ? v : day(v, p)), cardBillingDay: nullable(day),
-  userPaymentMethods: list(object({ id: nonempty, type: choice('cash', 'check', 'credit', 'transfer'), label: nonempty, billingDay: optional(day) }), byId),
+  userPaymentMethods: list(object({ id: nonempty, type: choice('cash', 'check', 'credit', 'transfer'), label: nonempty, billingDay: optional(day), openingBalance: optional(integer), balanceAsOf: optional(date) }), byId),
   customExpenseCategories: list(nonempty), customIncomeCategories: list(nonempty),
   transactionTemplates: list(object({ ...baseEntry, label: nonempty }), byId),
   swipeSensitivity: optional(choice('low', 'medium', 'high')),
   autoCategoryRules: list(object({ id: nonempty, keyword: nonempty, category: nonempty, type, enabled: bool }), byId),
-  hiddenWidgets: list(choice('month-close-helper', 'subscription-alert', 'recurring-pending', 'sparkline-summary', 'today-spending', 'health-score', 'spending-pace', 'weekly-comparison', 'timeofday-spending', 'top3-expenses', 'payday-countdown', 'net-worth', 'goal-daily-needed', 'spending-spike', 'spending-savings')),
+  hiddenWidgets: list(choice('month-close-helper', 'subscription-alert', 'recurring-pending', 'sparkline-summary', 'today-spending', 'health-score', 'spending-pace', 'weekly-comparison', 'timeofday-spending', 'top3-expenses', 'payday-countdown', 'net-worth', 'goal-daily-needed', 'spending-spike', 'spending-savings', 'loans')),
+  usdKrwRate: optional(decimal),
+  transfers: optional(list(object({ id: nonempty, date, amount: money, fromId: nonempty, toId: nonempty, memo: optional(text), createdAt: money }), byId)),
+  loans: optional(list(object({ id: nonempty, name: nonempty, balance: money, balanceAsOf: date, createdAt: money, annualRate: optional(decimal), monthlyPayment: optional(money) }), byId)),
 })
 const snapshot = object({ transactions: list(transaction, byId), memos: list(memo, byId), budgets: list(budget, v => { const b = v as { category: string; yearMonth?: string }; return JSON.stringify([b.category, b.yearMonth ?? '']) }), recurring: list(recurring, byId), subscriptions: list(subscription, byId), goals: list(goal, byId), settings })
 

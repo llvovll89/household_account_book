@@ -1,5 +1,6 @@
 import type { Transaction, Budget } from '../types'
-import { parseYmdLocal } from './format'
+import { parseYmdLocal, toLocalDateStr } from './format'
+import { getEffectiveBudgets } from './budgets'
 
 export type PresetKey = 'this_month' | 'last_month' | 'last_30' | 'last_90'
 
@@ -14,14 +15,11 @@ export interface Suggestion {
 
 // ── Date helpers ────────────────────────────────────────────────
 
-function toYmd(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
 
 function dateMinusDays(ymd: string, days: number): string {
   const d = parseYmdLocal(ymd)
   d.setDate(d.getDate() - days)
-  return toYmd(d)
+  return toLocalDateStr(d)
 }
 
 export function daysBetween(start: string, end: string): number {
@@ -32,7 +30,7 @@ export function daysBetween(start: string, end: string): number {
 
 export function getPresetRange(preset: PresetKey): { start: string; end: string } {
   const today = new Date()
-  const todayYmd = toYmd(today)
+  const todayYmd = toLocalDateStr(today)
 
   if (preset === 'this_month') {
     return { start: `${todayYmd.slice(0, 7)}-01`, end: todayYmd }
@@ -42,7 +40,7 @@ export function getPresetRange(preset: PresetKey): { start: string; end: string 
     const firstOfThisMonth = new Date(today.getFullYear(), today.getMonth(), 1)
     const lastOfPrev = new Date(firstOfThisMonth.getTime() - 86_400_000)
     const firstOfPrev = new Date(lastOfPrev.getFullYear(), lastOfPrev.getMonth(), 1)
-    return { start: toYmd(firstOfPrev), end: toYmd(lastOfPrev) }
+    return { start: toLocalDateStr(firstOfPrev), end: toLocalDateStr(lastOfPrev) }
   }
 
   if (preset === 'last_30') {
@@ -143,30 +141,28 @@ export function generateSuggestions(
   }
 
   // Rule 6: 예산 초과
-  if (budgets.length > 0) {
-    const over = budgets
-      .filter((b) => {
-        const spent = catMap[b.category] || 0
-        const prorated = days < 30 ? (b.limit / 30) * days : b.limit
-        return spent > prorated && spent > 0
-      })
-      .sort((a, b) => {
-        const oa = (catMap[a.category] || 0) - a.limit
-        const ob = (catMap[b.category] || 0) - b.limit
-        return ob - oa
-      })
+  // 기간 종료 월의 유효 예산만 사용하고, 한 달(28~31일)이 아닌 기간은 30일 기준으로 환산한다
+  const effectiveBudgets = getEffectiveBudgets(budgets, end.slice(0, 7))
+  if (effectiveBudgets.length > 0) {
+    const periodLimit = (b: Budget) => (days >= 28 && days <= 31 ? b.limit : Math.round((b.limit / 30) * days))
+    const overage = (b: Budget) => (catMap[b.category] || 0) - periodLimit(b)
+    const over = effectiveBudgets
+      .filter((b) => periodLimit(b) > 0 && overage(b) > 0)
+      .sort((a, b) => overage(b) - overage(a))
 
     if (over.length > 0) {
       const b     = over[0]
       const spent = catMap[b.category] || 0
-      const pct   = Math.round((spent / b.limit) * 100)
+      const limit = periodLimit(b)
+      const pct   = Math.round((spent / limit) * 100)
+      const limitLabel = limit === b.limit ? '예산' : '기간 환산 예산'
       suggestions.push({
         id: 'over_budget',
         priority: 'high',
         icon: '🚨',
         title: `${b.category} 예산을 ${pct - 100}% 초과했어요`,
-        body: `예산 ${b.limit.toLocaleString('ko-KR')}원에 ${spent.toLocaleString('ko-KR')}원을 지출했어요. ${b.category} 지출을 조절해보세요.`,
-        savingHint: `${(spent - b.limit).toLocaleString('ko-KR')}원 초과`,
+        body: `${limitLabel} ${limit.toLocaleString('ko-KR')}원에 ${spent.toLocaleString('ko-KR')}원을 지출했어요. ${b.category} 지출을 조절해보세요.`,
+        savingHint: `${(spent - limit).toLocaleString('ko-KR')}원 초과`,
       })
     }
   }
@@ -226,7 +222,8 @@ export function generateSuggestions(
     const weekendAvg    = weekendTotal / (weekendDates.length || 1)
     const weekdayAvg    = weekdayTotal / (weekdayDates.length || 1)
 
-    if (weekendAvg > weekdayAvg * 2 && weekendTotal > 50_000) {
+    // 평일 지출이 없으면 배수를 계산할 수 없으므로(Infinity배) 비교하지 않는다
+    if (weekdayDates.length > 0 && weekendAvg > weekdayAvg * 2 && weekendTotal > 50_000) {
       const ratio = (weekendAvg / weekdayAvg).toFixed(1)
       suggestions.push({
         id: 'weekend',

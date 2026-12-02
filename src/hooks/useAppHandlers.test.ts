@@ -15,6 +15,8 @@ vi.mock('../lib/storage', () => ({
 import { saveSettings, saveRecurring, saveTransactions } from '../lib/storage'
 import { showToast } from '../lib/toast'
 import { beginUsageFlow, getUsageSummary } from '../lib/usageFlow'
+import { deleteReceiptImage } from '../lib/receiptStorage'
+import { auth } from '../firebase/firebase'
 
 it('announces feedback once after persistence succeeds, and never on a failed write', async () => {
   const tasks: (() => Promise<void>)[] = []
@@ -106,4 +108,104 @@ it('removes only exported IDs from the latest application state and persistence 
   expect(state).toEqual(expected)
   await tasks[0]()
   expect(saveTransactions).toHaveBeenLastCalledWith(expected)
+})
+
+function renderRecurringHandlers(
+  recurring: RecurringTransaction[], yearMonth: string,
+  persist: (task: () => Promise<void>) => void = task => { void task() },
+  transactions: Transaction[] = [],
+) {
+  const state = { transactions, recurring }
+  const { result } = renderHook(() => useAppHandlers({
+    transactions: state.transactions, editingTransaction: null, yearMonth,
+    customExpenseCategories: [], customIncomeCategories: [], transactionTemplates: [], autoCategoryRules: [],
+    persist, dispatchUI: vi.fn(),
+    setTransactions: value => { state.transactions = typeof value === 'function' ? value(state.transactions) : value },
+    setRecurring: value => { state.recurring = typeof value === 'function' ? value(state.recurring) : value },
+    setBudgets: vi.fn(), setSubscriptions: vi.fn(), setGoals: vi.fn(), setMemos: vi.fn(),
+    setCustomExpenseCategories: vi.fn(), setCustomIncomeCategories: vi.fn(), setUserPaymentMethods: vi.fn(),
+    setTransactionTemplates: vi.fn(), setAutoCategoryRules: vi.fn(), setHiddenWidgets: vi.fn(),
+  }))
+  return { result, state }
+}
+
+it('applying a monthly item from a past month never moves lastAppliedMonth backwards', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 10, 9))
+  const rent: RecurringTransaction = { id: 'rent', type: 'expense', category: '주거비', amount: 500000, description: '월세', dayOfMonth: 1, lastAppliedMonth: '2026-11', createdAt: 1 }
+  const { result, state } = renderRecurringHandlers([rent], '2026-10')
+  await act(async () => { await result.current.handleApplyRecurring([rent]) })
+  expect(state.transactions.map(t => t.date)).toEqual(['2026-10-01'])
+  expect(state.recurring[0].lastAppliedMonth).toBe('2026-11')
+  vi.useRealTimers()
+})
+
+it('applying a weekly item records every missed occurrence on its real date', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 7, 20))
+  const lesson: RecurringTransaction = { id: 'w', type: 'expense', category: '교육', amount: 30000, description: '레슨', dayOfMonth: 1, frequency: 'weekly', weekday: 6, lastAppliedMonth: '', lastAppliedDate: '2026-08-01', createdAt: 1 }
+  const { result, state } = renderRecurringHandlers([lesson], '2026-08')
+  await act(async () => { await result.current.handleApplyRecurring([lesson], '2026-08') })
+  expect(state.transactions.map(t => t.date)).toEqual(['2026-08-08', '2026-08-15'])
+  expect(state.recurring[0].lastAppliedDate).toBe('2026-08-15')
+  vi.useRealTimers()
+})
+
+it('deletes the replaced receipt by its stored URL, and the receipt of a deleted transaction', () => {
+  const mutableAuth = auth as unknown as { currentUser: { uid: string } | null }
+  mutableAuth.currentUser = { uid: 'u' }
+  try {
+    const old: Transaction = { id: 'tx', type: 'expense', category: '식비', amount: 100, description: '', date: '2026-10-01', createdAt: 1, receiptImageUrl: 'https://old' }
+    let transactions = [old]
+    const dispatchUI = vi.fn()
+    const setTransactions = (value: SetStateAction<Transaction[]>) => { transactions = typeof value === 'function' ? value(transactions) : value }
+    const render = (editingTransaction: Transaction | null) => renderHook(() => useAppHandlers({
+      transactions, editingTransaction, yearMonth: '2026-10',
+      customExpenseCategories: [], customIncomeCategories: [], transactionTemplates: [], autoCategoryRules: [],
+      persist: vi.fn(), dispatchUI,
+      setTransactions, setRecurring: vi.fn(), setBudgets: vi.fn(), setSubscriptions: vi.fn(), setGoals: vi.fn(), setMemos: vi.fn(),
+      setCustomExpenseCategories: vi.fn(), setCustomIncomeCategories: vi.fn(), setUserPaymentMethods: vi.fn(),
+      setTransactionTemplates: vi.fn(), setAutoCategoryRules: vi.fn(), setHiddenWidgets: vi.fn(),
+    }))
+    vi.mocked(deleteReceiptImage).mockClear()
+
+    const { result: unchanged } = render(old)
+    act(() => unchanged.current.handleSaveTransaction([{ ...old, amount: 200 }]))
+    expect(deleteReceiptImage).not.toHaveBeenCalled()
+
+    const { result: editing } = render(old)
+    act(() => editing.current.handleSaveTransaction([{ ...old, receiptImageUrl: 'https://new' }]))
+    expect(deleteReceiptImage).toHaveBeenCalledExactlyOnceWith('https://old')
+
+    const { result: deleting } = render(null)
+    act(() => deleting.current.handleDeleteTransaction('tx'))
+    act(() => dispatchUI.mock.lastCall![0].onConfirm())
+    expect(deleteReceiptImage).toHaveBeenLastCalledWith('https://new')
+    expect(transactions).toEqual([])
+  } finally {
+    mutableAuth.currentUser = null
+  }
+})
+
+it('keeps applied recurring transactions and their month together when the remote save fails', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 10, 9))
+  const rent: RecurringTransaction = { id: 'rent', type: 'expense', category: '주거비', amount: 500000, description: '월세', dayOfMonth: 1, lastAppliedMonth: '2026-10', createdAt: 1 }
+  vi.mocked(saveTransactions).mockRejectedValueOnce(new Error('offline'))
+  const { result, state } = renderRecurringHandlers([rent], '2026-11', task => { void task().catch(() => {}) })
+  let saved: boolean | undefined
+  await act(async () => { saved = await result.current.handleApplyRecurring([rent], '2026-11') })
+  expect(saved).toBe(false)
+  expect(state.transactions).toHaveLength(1)
+  expect(state.recurring[0].lastAppliedMonth).toBe('2026-11')
+  vi.useRealTimers()
+})
+
+it('renames tags from the current state, keeping transactions not yet uploaded', () => {
+  const local: Transaction = { id: 'offline', type: 'expense', category: '식비', amount: 1, description: '#여행 점심', tags: ['여행'], date: '2026-10-01', createdAt: 1 }
+  vi.mocked(saveTransactions).mockClear()
+  const { result, state } = renderRecurringHandlers([], '2026-10', task => { void task() }, [local])
+  act(() => result.current.handleRenameTag('여행', '휴가'))
+  expect(state.transactions[0].tags).toEqual(['휴가'])
+  expect(saveTransactions).toHaveBeenCalledWith([expect.objectContaining({ id: 'offline', tags: ['휴가'] })])
 })

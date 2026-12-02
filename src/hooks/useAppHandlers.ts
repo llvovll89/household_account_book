@@ -1,12 +1,13 @@
-import { createRecurringTransaction } from '../lib/recurringSchedule'
+import { createRecurringTransaction, getDueRecurringDates } from '../lib/recurringSchedule'
 import { getCategoryDestination, migrateBudgets, migrateTypedCategory } from '../lib/categoryMigration'
 import type { CategoryMoves } from '../lib/categoryMigration'
 import { useCallback } from 'react'
 import type { Dispatch } from 'react'
 import type { AutoCategoryRule, DashboardWidgetId, Transaction, Memo, Budget, RecurringTransaction, Subscription, SavingsGoal, UserPaymentMethod, TransactionTemplate } from '../types'
 import type { RemoteVersionKey } from '../lib/storage'
-import { saveBudgets, saveMemos, saveRecurring, saveSettings, saveSubscriptions, saveGoals, saveTransactions, loadSettings, loadTransactions } from '../lib/storage'
+import { saveBudgets, saveMemos, saveRecurring, saveSettings, saveSubscriptions, saveGoals, saveTransactions, loadSettings } from '../lib/storage'
 import { generateId, toLocalDateStr } from '../lib/format'
+import { deleteTransactionTag, renameTransactionTag } from '../lib/tags'
 import { showToast } from '../lib/toast'
 import { getTransactionFeedback } from '../lib/transactionFeedback'
 import { updateUsageFlow } from '../lib/usageFlow'
@@ -83,6 +84,7 @@ export function useAppHandlers({
             if (!items[0].paymentMethodId) delete updated.paymentMethodId
             if (!items[0].creditBillingDay) delete updated.creditBillingDay
             if (!items[0].dateEnd) delete updated.dateEnd
+            if (!items[0].loanId) delete updated.loanId
             return updated
           })
           const extra = items.slice(1).map((d) => ({ ...d, id: generateId(), createdAt: Date.now() }))
@@ -93,6 +95,11 @@ export function useAppHandlers({
         return next
       })()
       setTransactions(next)
+      // 수정으로 영수증을 바꾸거나 지웠으면 이전 파일을 지운다
+      const previousReceipt = editingTransaction?.receiptImageUrl
+      if (previousReceipt && items.length > 0 && items[0].receiptImageUrl !== previousReceipt && auth.currentUser) {
+        void deleteReceiptImage(previousReceipt)
+      }
       const feedback = getTransactionFeedback(items, next, budgets, !!editingTransaction)
       persist(async () => {
         try { await saveTransactions(next) }
@@ -106,20 +113,21 @@ export function useAppHandlers({
     [transactions, budgets, editingTransaction, persist, setTransactions, dispatchUI, onRecordSaved]
   )
 
-  // 확인 없이 바로 삭제한다. 내역 화면이 '실행 취소' 토스트로 3.5초 유예한 뒤 호출하므로 확인창을 또 띄우지 않는다.
   const handleDeleteTransaction = useCallback((id: string) => {
-    setTransactions((prev) => {
-      const transaction = prev.find((t) => t.id === id)
-      if (transaction?.receiptImageUrl && auth.currentUser) {
-        void deleteReceiptImage(auth.currentUser.uid, id).catch((e) => {
-          console.error('Failed to delete receipt image:', e)
+    dispatchUI({
+      type: 'OPEN_CONFIRM',
+      message: '이 내역을 삭제할까요?',
+      onConfirm: () => {
+        setTransactions((prev) => {
+          const transaction = prev.find((t) => t.id === id)
+          if (transaction?.receiptImageUrl && auth.currentUser) void deleteReceiptImage(transaction.receiptImageUrl)
+          const next = prev.filter((t) => t.id !== id)
+          persist(() => saveTransactions(next), '거래 삭제 저장에 실패했습니다.', 'transactions')
+          return next
         })
-      }
-      const next = prev.filter((t) => t.id !== id)
-      persist(() => saveTransactions(next), '거래 삭제 저장에 실패했습니다.', 'transactions')
-      return next
+      },
     })
-  }, [persist, setTransactions])
+  }, [persist, setTransactions, dispatchUI])
 
   const handleTransactionArchive = useCallback((transactionIds: string[]) => {
     const ids = new Set(transactionIds)
@@ -140,18 +148,16 @@ export function useAppHandlers({
     showToast(`${ids.length}개 내역의 카테고리를 변경했어요`, 2000, 'success')
   }, [persist, setTransactions])
 
-  // onConfirmed: 사용자가 확인했을 때만 호출 — 취소하면 화면의 선택 상태를 그대로 둔다.
-  const handleBulkDeleteTransactions = useCallback((ids: string[], onConfirmed?: () => void) => {
+  const handleBulkDeleteTransactions = useCallback((ids: string[]) => {
     dispatchUI({
       type: 'OPEN_CONFIRM',
       message: `선택한 ${ids.length}개 내역을 삭제할까요?`,
       onConfirm: () => {
-        onConfirmed?.()
         const idSet = new Set(ids)
         setTransactions((prev) => {
-          prev.filter((t) => idSet.has(t.id) && t.receiptImageUrl && auth.currentUser).forEach((t) => {
-            void deleteReceiptImage(auth.currentUser!.uid, t.id).catch((e) => console.error('Failed to delete receipt image:', e))
-          })
+          if (auth.currentUser) {
+            prev.forEach((t) => { if (idSet.has(t.id) && t.receiptImageUrl) void deleteReceiptImage(t.receiptImageUrl) })
+          }
           const next = prev.filter((t) => !idSet.has(t.id))
           persist(() => saveTransactions(next), '일괄 삭제 저장에 실패했습니다.', 'transactions')
           return next
@@ -192,31 +198,41 @@ export function useAppHandlers({
     persist(() => saveGoals(items), '목표 저장에 실패했습니다.', 'goals')
   }, [persist, setGoals])
 
-  const handleApplyRecurring = useCallback(async (pending: RecurringTransaction[], targetYM?: string) => {
+  // 거래 저장이 끝나면 true, 실패하면 false로 끝난다 (실패 안내는 persist가 맡는다)
+  const handleApplyRecurring = useCallback((pending: RecurringTransaction[], targetYM?: string): Promise<boolean> => {
     const ym = targetYM ?? yearMonth
-    const todayStr = toLocalDateStr()
-    const newTx: Transaction[] = pending.map(r => createRecurringTransaction(r, ym, todayStr, generateId()))
-    const newTxIds = new Set(newTx.map((t) => t.id))
+    const today = new Date()
+    const todayStr = toLocalDateStr(today)
+    // 주간·격주는 놓친 회차마다 실제 발생일로 한 건씩 등록한다
+    const occurrences = new Map(pending.map((r) => {
+      const dates = getDueRecurringDates(r, today)
+      return [r.id, dates.length > 0 ? dates : [todayStr]] as const
+    }))
+    const newTx: Transaction[] = pending.flatMap(r => (occurrences.get(r.id) ?? [todayStr]).map(date =>
+      createRecurringTransaction(r, ym, date, generateId())))
     const nextTxs = [...transactions, ...newTx]
+    const ids = new Set(pending.map((r) => r.id))
+    // 거래와 기준 월을 함께 진행한다. 원격 저장만 실패하면 둘 다 로컬에 남아 다음 동기화 때 같이 올라가므로
+    // 거래만 올라가고 기준 월이 그대로여서 다시 자동 적용되는 중복이 생기지 않는다
     setTransactions(nextTxs)
-    try {
-      await saveTransactions(nextTxs)
-    } catch (e) {
-      console.error('[handleApplyRecurring] 거래 저장 실패', e)
-      showToast('정기내역 적용 저장에 실패했습니다.')
-      setTransactions((prev) => prev.filter((t) => !newTxIds.has(t.id)))
-      return
-    }
     setRecurring((prev) => {
-      const ids = new Set(pending.map((r) => r.id))
       const next = prev.map((r) => {
         if (!ids.has(r.id)) return r
-        return (r.frequency === 'weekly' || r.frequency === 'biweekly')
-          ? { ...r, lastAppliedDate: todayStr }
-          : { ...r, lastAppliedMonth: ym }
+        if (r.frequency === 'weekly' || r.frequency === 'biweekly') {
+          return { ...r, lastAppliedDate: occurrences.get(r.id)?.at(-1) ?? todayStr }
+        }
+        // 지난 달을 수동 적용해도 기준 월을 되돌리지 않는다 (되돌리면 이번 달이 다시 자동 적용됨)
+        return { ...r, lastAppliedMonth: r.lastAppliedMonth && r.lastAppliedMonth > ym ? r.lastAppliedMonth : ym }
       })
       persist(() => saveRecurring(next), '정기내역 상태 저장에 실패했습니다.', 'recurring')
       return next
+    })
+    return new Promise<boolean>((resolve) => {
+      persist(async () => {
+        try { await saveTransactions(nextTxs) }
+        catch (error) { resolve(false); throw error }
+        resolve(true)
+      }, '정기내역 적용 저장에 실패했습니다.', 'transactions')
     })
   }, [transactions, persist, yearMonth, setTransactions, setRecurring])
 
@@ -257,26 +273,12 @@ export function useAppHandlers({
   }, [persist, setAutoCategoryRules])
 
   const handleRenameTag = useCallback((oldName: string, newName: string) => {
-    setTransactions((prev) =>
-      prev.map((t) =>
-        t.tags?.includes(oldName)
-          ? { ...t, tags: t.tags.map((tag) => (tag === oldName ? newName : tag)) }
-          : t
-      )
-    )
-    persist(
-      async () => {
-        const current = await loadTransactions()
-        const updated = current.map((t) =>
-          t.tags?.includes(oldName)
-            ? { ...t, tags: t.tags.map((tag: string) => (tag === oldName ? newName : tag)) }
-            : t
-        )
-        await saveTransactions(updated)
-      },
-      '태그 이름 변경에 실패했습니다.',
-      'transactions'
-    )
+    // 원격 목록을 다시 읽어 저장하면 아직 올라가지 않은 로컬 거래가 사라지므로 화면 상태 기준으로 저장한다
+    setTransactions((prev) => {
+      const next = prev.map((t) => renameTransactionTag(t, oldName, newName))
+      persist(() => saveTransactions(next), '태그 이름 변경에 실패했습니다.', 'transactions')
+      return next
+    })
   }, [persist, setTransactions])
 
   const handleDeleteTag = useCallback((name: string) => {
@@ -286,26 +288,11 @@ export function useAppHandlers({
       confirmLabel: '삭제',
       confirmVariant: 'danger',
       onConfirm: () => {
-        setTransactions((prev) =>
-          prev.map((t) =>
-            t.tags?.includes(name)
-              ? { ...t, tags: t.tags.filter((tag) => tag !== name) }
-              : t
-          )
-        )
-        persist(
-          async () => {
-            const current = await loadTransactions()
-            const updated = current.map((t) =>
-              t.tags?.includes(name)
-                ? { ...t, tags: t.tags.filter((tag: string) => tag !== name) }
-                : t
-            )
-            await saveTransactions(updated)
-          },
-          '태그 삭제에 실패했습니다.',
-          'transactions'
-        )
+        setTransactions((prev) => {
+          const next = prev.map((t) => deleteTransactionTag(t, name))
+          persist(() => saveTransactions(next), '태그 삭제에 실패했습니다.', 'transactions')
+          return next
+        })
       },
     })
   }, [persist, setTransactions, dispatchUI])
@@ -437,14 +424,19 @@ export function useAppHandlers({
     })
   }, [persist, setMemos])
 
-  // 메모 화면이 '실행 취소' 토스트로 유예한 뒤 호출하므로 확인 없이 바로 삭제한다.
   const handleDeleteMemo = useCallback((id: string) => {
-    setMemos((prev) => {
-      const next = prev.filter((m) => m.id !== id)
-      persist(() => saveMemos(next), '메모 삭제 저장에 실패했습니다.', 'memos')
-      return next
+    dispatchUI({
+      type: 'OPEN_CONFIRM',
+      message: '이 메모를 삭제할까요?',
+      onConfirm: () => {
+        setMemos((prev) => {
+          const next = prev.filter((m) => m.id !== id)
+          persist(() => saveMemos(next), '메모 삭제 저장에 실패했습니다.', 'memos')
+          return next
+        })
+      },
     })
-  }, [persist, setMemos])
+  }, [persist, setMemos, dispatchUI])
 
   const handleTogglePin = useCallback((id: string) => {
     setMemos((prev) => {

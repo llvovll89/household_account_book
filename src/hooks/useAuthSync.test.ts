@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   getLocalDataCountsMock: vi.fn(),
   mergeLocalIntoFirebaseMock: vi.fn(),
   clearLocalDataMock: vi.fn(),
+  clearFirebaseCacheOnSignOutMock: vi.fn(),
   onAuthStateChangedMock: vi.fn(),
   createUserWithEmailAndPasswordMock: vi.fn(),
   signInWithEmailAndPasswordMock: vi.fn(),
@@ -22,6 +23,7 @@ vi.mock('../lib/toast', () => ({
 }))
 
 vi.mock('../lib/storage', () => ({
+  clearFirebaseCacheOnSignOut: mocks.clearFirebaseCacheOnSignOutMock,
   clearLocalData: mocks.clearLocalDataMock,
   getLocalDataCounts: mocks.getLocalDataCountsMock,
   hasLocalMigratableData: mocks.hasLocalMigratableDataMock,
@@ -41,9 +43,13 @@ vi.mock('firebase/auth', () => ({
   sendPasswordResetEmail: mocks.sendPasswordResetEmailMock,
   signInWithPopup: mocks.signInWithPopupMock,
   signOut: mocks.signOutMock,
+  browserPopupRedirectResolver: { name: 'popup-resolver' },
 }))
 
 import { useAuthSync } from './useAuthSync'
+import { auth } from '../firebase/firebase'
+
+const mutableAuth = auth as unknown as { currentUser: { uid: string } | null }
 
 describe('useAuthSync', () => {
   beforeEach(() => {
@@ -67,6 +73,7 @@ describe('useAuthSync', () => {
       expect(result.current.authReady).toBe(true)
     })
 
+    expect(mocks.clearFirebaseCacheOnSignOutMock).toHaveBeenCalledTimes(1)
     expect(mocks.setStorageContextMock).toHaveBeenCalledWith('local', null)
     expect(hydrateData).toHaveBeenCalledTimes(1)
     expect(result.current.showMergeModal).toBe(false)
@@ -135,13 +142,39 @@ describe('useAuthSync', () => {
       expect(result.current.showMergeModal).toBe(true)
     })
 
-    await act(async () => {
-      await result.current.handleMergeCancel()
-    })
+    mutableAuth.currentUser = { uid: 'user-1' }
+    try {
+      await act(async () => {
+        await result.current.handleMergeCancel()
+      })
+    } finally {
+      mutableAuth.currentUser = null
+    }
 
     expect(mocks.clearLocalDataMock).toHaveBeenCalledTimes(1)
     expect(hydrateData).toHaveBeenCalledTimes(1)
     expect(result.current.showMergeModal).toBe(false)
+  })
+
+  it('회원가입 직후 자동 로그인→로그아웃되면 병합 모달을 닫고, 남은 모달에서 취소해도 로컬 데이터를 지우지 않는다', async () => {
+    const hydrateData = vi.fn().mockResolvedValue(undefined)
+    mocks.hasLocalMigratableDataMock.mockReturnValue(true)
+    let emit: (u: unknown) => void = () => {}
+    mocks.onAuthStateChangedMock.mockImplementation((_auth: unknown, callback: (u: unknown) => void) => {
+      emit = callback
+      return () => {}
+    })
+
+    const { result } = renderHook(() => useAuthSync({ hydrateData }))
+    await act(async () => { emit({ uid: 'new-user' }) })
+    await waitFor(() => expect(result.current.showMergeModal).toBe(true))
+    await act(async () => { emit(null) })
+    expect(result.current.showMergeModal).toBe(false)
+
+    await act(async () => {
+      await result.current.handleMergeCancel()
+    })
+    expect(mocks.clearLocalDataMock).not.toHaveBeenCalled()
   })
 
   it('handleEmailAuth는 이메일/비밀번호 누락 시 토스트를 노출한다', async () => {
@@ -280,6 +313,21 @@ describe('useAuthSync', () => {
     })
 
     expect(mocks.showToastMock).toHaveBeenCalledWith('비밀번호가 너무 약합니다. 더 강한 비밀번호를 사용해주세요.')
+  })
+
+  it('구글 로그인 때만 팝업 resolver를 넘겨 시작 시 로그인 iframe을 받지 않는다', async () => {
+    const hydrateData = vi.fn().mockResolvedValue(undefined)
+    mocks.signInWithPopupMock.mockResolvedValue({})
+
+    const { result } = renderHook(() => useAuthSync({ hydrateData }))
+    await waitFor(() => {
+      expect(result.current.authReady).toBe(true)
+    })
+    await act(async () => {
+      await result.current.handleGoogleLogin()
+    })
+
+    expect(mocks.signInWithPopupMock).toHaveBeenCalledWith(expect.anything(), expect.anything(), { name: 'popup-resolver' })
   })
 
   it('구글 로그인 도메인 오류 코드에 맞는 메시지를 노출한다', async () => {

@@ -3,6 +3,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer,
 } from 'recharts'
 import type { Transaction } from '../../types'
+import { toYearMonth } from '../../lib/format'
 import {
   CHART_COLORS, TOOLTIP_CONTENT_STYLE, TOOLTIP_CURSOR_STYLE,
   TOOLTIP_LABEL_STYLE, GRID_PROPS, AXIS_TICK_STYLE, fmtKRW,
@@ -25,7 +26,7 @@ export default function CumulativeLineChart({ transactions, yearMonth }: Props) 
     const [y, m] = yearMonth.split('-').map(Number)
     const daysInMonth = new Date(y, m, 0).getDate()
     const today = new Date()
-    const isCurrentMonth = yearMonth === `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
+    const isCurrentMonth = yearMonth === toYearMonth(today)
     const maxDay = isCurrentMonth ? today.getDate() : daysInMonth
 
     const monthlyTx = transactions.filter(t => t.date.startsWith(yearMonth))
@@ -67,7 +68,7 @@ export default function CumulativeLineChart({ transactions, yearMonth }: Props) 
 
   if (chartData.length === 0) return (
     <div className="py-6 text-center">
-      <p className="text-sm text-[#4E5968]">이번 달 내역이 없어요</p>
+      <p className="text-sm text-muted">이번 달 내역이 없어요</p>
     </div>
   )
 
@@ -132,13 +133,13 @@ export default function CumulativeLineChart({ transactions, yearMonth }: Props) 
       <div className="flex items-center justify-end gap-4 mt-1 pr-3">
         <div className="flex items-center gap-1">
           <div className="w-5 h-0.5" style={{ backgroundColor: lineColor }} />
-          <span className="text-[9px] text-[#4E5968]">실제</span>
+          <span className="text-[9px] text-muted">실제</span>
         </div>
         <div className="flex items-center gap-1">
           <svg width={20} height={6}>
             <line x1="0" y1="3" x2="20" y2="3" stroke={lineColor} strokeWidth={1.5} strokeDasharray="4 3" strokeOpacity={0.5} />
           </svg>
-          <span className="text-[9px] text-[#4E5968]">예측</span>
+          <span className="text-[9px] text-muted">예측</span>
         </div>
       </div>
     )}

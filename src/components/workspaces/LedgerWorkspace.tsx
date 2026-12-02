@@ -11,8 +11,8 @@ const GoalsView = lazy(() => import('../GoalsView'))
 
 function TabFallback() {
   return (
-    <div className="bg-[#1C1C1E] rounded-2xl p-6 text-center">
-      <p className="text-sm font-semibold text-[#8B95A1]">탭 화면을 불러오는 중...</p>
+    <div className="bg-surface rounded-2xl p-6 text-center">
+      <p className="text-sm font-semibold text-muted">탭 화면을 불러오는 중...</p>
     </div>
   )
 }
@@ -42,7 +42,7 @@ interface Props {
   onTransactionAdd: () => void
   onTransactionEdit: (t: Transaction) => void
   onTransactionDelete: (id: string) => void
-  onBulkDeleteTransactions?: (ids: string[], onConfirmed?: () => void) => void
+  onBulkDeleteTransactions?: (ids: string[]) => void
   onBulkEditTransactions?: (ids: string[], category: string) => void
   onTransactionArchive: (transactionIds: string[]) => void
   onMemoAdd: (title: string, content: string, category?: string, date?: string, dateEnd?: string) => void
@@ -173,6 +173,8 @@ export default function LedgerWorkspace({
               subscriptions={subscriptions}
               addTrigger={subscriptionAddTrigger}
               onChange={onSubscriptionsChange}
+              recurring={recurring}
+              onRecurringChange={onRecurringSave}
             />
           </Suspense>
         </div>

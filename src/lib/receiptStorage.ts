@@ -1,15 +1,12 @@
-import { ref, uploadBytes, deleteObject, getDownloadURL } from 'firebase/storage'
-import { storage } from '../firebase/firebase'
+import { getStorageInstance } from '../firebase/firebase'
+import { generateId } from './format'
 
 /**
  * 영수증 이미지를 Firebase Storage에 업로드
- * 경로: users/{uid}/receipts/{transactionId}
+ * 경로: users/{uid}/receipts/{업로드마다 새 ID}
+ * 같은 경로에 덮어쓰면 교체 후 이전 URL을 지울 때 새 파일까지 지워지므로 매번 새 경로를 쓴다
  */
-export async function uploadReceiptImage(
-    uid: string,
-    transactionId: string,
-    file: File
-): Promise<string> {
+export async function uploadReceiptImage(uid: string, file: File): Promise<string> {
     // 파일 크기 확인 (최대 5MB)
     if (file.size > 5 * 1024 * 1024) {
         throw new Error('파일이 너무 큽니다 (최대 5MB)')
@@ -27,8 +24,9 @@ export async function uploadReceiptImage(
         // 파일 압축
         const compressedFile = await compressImage(file)
 
-        // Storage 경로
-        const storageRef = ref(storage, `users/${uid}/receipts/${transactionId}`)
+        // Storage SDK는 영수증을 올릴 때만 불러온다
+        const [{ ref, uploadBytes, getDownloadURL }, storage] = await Promise.all([import('firebase/storage'), getStorageInstance()])
+        const storageRef = ref(storage, `users/${uid}/receipts/${generateId()}`)
 
         // 업로드
         await uploadBytes(storageRef, compressedFile, {
@@ -44,11 +42,13 @@ export async function uploadReceiptImage(
 }
 
 /**
- * 영수증 이미지 삭제
+ * 영수증 이미지 삭제 (거래에 저장된 다운로드 URL 기준)
+ * 업로드 경로가 거래 ID와 다를 수 있으므로 URL에서 객체를 찾는다
  */
-export async function deleteReceiptImage(uid: string, transactionId: string): Promise<void> {
+export async function deleteReceiptImage(downloadUrl: string): Promise<void> {
     try {
-        const storageRef = ref(storage, `users/${uid}/receipts/${transactionId}`)
+        const [{ ref, deleteObject }, storage] = await Promise.all([import('firebase/storage'), getStorageInstance()])
+        const storageRef = ref(storage, downloadUrl)
         await deleteObject(storageRef)
     } catch (error) {
         console.error('영수증 삭제 실패:', error)
@@ -60,11 +60,13 @@ export async function deleteReceiptImage(uid: string, transactionId: string): Pr
  * 이미지 압축 함수 (Canvas 사용)
  */
 async function compressImage(file: File): Promise<File> {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
         const reader = new FileReader()
+        reader.onerror = () => reject(new Error('이미지 파일을 읽지 못했습니다.'))
         reader.readAsDataURL(file)
         reader.onload = (e) => {
             const img = new Image()
+            img.onerror = () => reject(new Error('유효하지 않은 이미지 파일입니다.'))
             img.src = e.target?.result as string
             img.onload = () => {
                 const canvas = document.createElement('canvas')
@@ -92,8 +94,12 @@ async function compressImage(file: File): Promise<File> {
 
                 canvas.toBlob(
                     (blob) => {
-                        const compressedFile = new File([blob!], file.name, { type: 'image/jpeg' })
-                        resolve(compressedFile)
+                        // 변환 실패 시 null이 오며, 그대로 쓰면 "null" 문자열 파일이 업로드된다
+                        if (!blob) {
+                            reject(new Error('이미지 압축에 실패했습니다.'))
+                            return
+                        }
+                        resolve(new File([blob], file.name, { type: 'image/jpeg' }))
                     },
                     'image/jpeg',
                     0.8
@@ -111,6 +117,7 @@ async function compressImage(file: File): Promise<File> {
 async function validateReceiptImage(file: File): Promise<void> {
     return new Promise((resolve, reject) => {
         const reader = new FileReader()
+        reader.onerror = () => reject(new Error('이미지 파일을 읽지 못했습니다.'))
         reader.onload = (e) => {
             const img = new Image()
             img.src = e.target?.result as string

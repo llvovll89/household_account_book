@@ -20,4 +20,15 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // 테마 토큰으로 옮긴 파일에 hex 색상 클래스가 다시 들어오지 않게 막는다 (docs/tech-debt-audit-2026-11-09.md 5번).
+    // 액션 버튼은 bg-action / text-on-action / hover:bg-action-hover를 쓴다.
+    files: ['src/**/*.tsx'],
+    rules: {
+      'no-restricted-syntax': ['error', ...['Literal', 'TemplateElement'].map((node) => ({
+        selector: `${node}[value${node === 'TemplateElement' ? '.raw' : ''}=/\\b(?:bg|text|border|from|to|via|ring|fill|stroke|outline|divide|placeholder|decoration)-\\[#[0-9A-Fa-f]{6}\\]/]`,
+        message: 'hex 색상 클래스 대신 테마 토큰(bg-surface, text-muted, bg-tone-blue/15 등)을 쓰세요. src/index.css의 @theme 참고',
+      }))],
+    },
+  },
 ])

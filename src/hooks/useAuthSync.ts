@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { FirebaseError } from 'firebase/app'
 import {
+  browserPopupRedirectResolver,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   sendPasswordResetEmail,
@@ -10,7 +11,7 @@ import {
   type User,
 } from 'firebase/auth'
 import { auth, googleProvider } from '../firebase/firebase'
-import { type LocalDataCounts, clearLocalData, getLocalDataCounts, hasLocalMigratableData, mergeLocalIntoFirebase, setStorageContext } from '../lib/storage'
+import { type LocalDataCounts, clearFirebaseCacheOnSignOut, clearLocalData,getLocalDataCounts, hasLocalMigratableData, mergeLocalIntoFirebase, setStorageContext } from '../lib/storage'
 import { showToast } from '../lib/toast'
 
 interface UseAuthSyncParams {
@@ -114,7 +115,8 @@ export function useAuthSync({ hydrateData }: UseAuthSyncParams): UseAuthSyncResu
       if (shouldMerge) {
         const result = await mergeLocalIntoFirebase()
         showToast(result.message)
-      } else {
+      } else if (auth.currentUser) {
+        // 로그아웃된 뒤 남은 모달에서 고르면 로컬 모드의 원본 데이터가 지워지므로 로그인 상태에서만 비운다
         clearLocalData()
       }
     } catch {
@@ -156,6 +158,10 @@ export function useAuthSync({ hydrateData }: UseAuthSyncParams): UseAuthSyncResu
       setIsSyncing(false)
 
       if (!nextUser) {
+        // 회원가입 직후 자동 로그인→로그아웃 시 띄운 병합 모달을 닫는다
+        setShowMergeModal(false)
+        // 이전 계정 캐시가 로컬 모드에 노출되거나 다음 계정에 병합되지 않도록 정리
+        clearFirebaseCacheOnSignOut()
         setStorageContext('local', null)
         setSettingsVersion((prev) => prev + 1)
         await hydrateWithGuard('로컬 데이터를 불러오지 못했습니다.')
@@ -183,7 +189,8 @@ export function useAuthSync({ hydrateData }: UseAuthSyncParams): UseAuthSyncResu
 
   const handleGoogleLogin = useCallback(async () => {
     try {
-      await signInWithPopup(auth, googleProvider)
+      // resolver를 로그인 시점에만 넘겨, 앱 시작 때 Google 로그인 iframe·gapi를 받지 않게 한다
+      await signInWithPopup(auth, googleProvider, browserPopupRedirectResolver)
       setShowAuthModal(false)
     } catch (error) {
       showToast(getGoogleAuthErrorMessage(error))

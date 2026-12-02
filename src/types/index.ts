@@ -6,6 +6,10 @@ export interface UserPaymentMethod {
   type: 'cash' | 'check' | 'credit' | 'transfer'
   label: string
   billingDay?: number  // credit 타입만 사용
+  /** 기준일(balanceAsOf) 시점의 실제 잔액. 신용카드를 뺀 현금·체크·계좌만 사용 */
+  openingBalance?: number
+  /** 시작 잔액을 입력한 날 (YYYY-MM-DD). 이날까지의 거래는 시작 잔액에 이미 반영된 것으로 본다 */
+  balanceAsOf?: string
 }
 
 export const PAYMENT_METHODS: { value: PaymentMethod; label: string; emoji: string }[] = [
@@ -39,6 +43,8 @@ export interface Transaction {
   receiptImageUrl?: string  // 영수증 이미지 URL
   loanPrincipal?: number
   loanInterest?: number
+  /** 원금 상환이 들어간 대출 (Loan.id) */
+  loanId?: string
 }
 
 export interface Memo {
@@ -147,7 +153,13 @@ export interface Subscription {
   name: string          // 서비스명 (예: 넷플릭스)
   amount: number
   currency: 'KRW' | 'USD'
-  billingDay: number    // 매월 결제일 (1-31)
+  billingDay: number    // 결제일 (1-31)
+  /** 결제 주기. 없으면 매월 */
+  cycle?: 'monthly' | 'yearly'
+  /** 연간 결제 월 (1-12), cycle이 yearly일 때만 */
+  billingMonth?: number
+  /** 자동 기록용으로 연결된 정기 내역 (RecurringTransaction.id) */
+  recurringId?: string
   category: string      // EXPENSE_CATEGORIES 중 하나
   memo: string          // 선택 메모
   color?: string        // 카드 아이콘/포인트 색상
@@ -177,7 +189,37 @@ export interface AutoCategoryRule {
   enabled: boolean
 }
 
+/**
+ * 내 계좌 간 이동 (계좌→계좌, 계좌→카드대금 납부).
+ * 수입·지출이 아니므로 거래 목록·분석에는 넣지 않고 계좌 잔액에만 반영한다.
+ */
+export interface AccountTransfer {
+  id: string
+  date: string
+  amount: number
+  /** 나간 결제수단 (UserPaymentMethod.id) */
+  fromId: string
+  /** 들어간 결제수단. 신용카드면 카드대금 납부 */
+  toId: string
+  memo?: string
+  createdAt: number
+}
+
+/** 대출. balance는 balanceAsOf 시점의 남은 원금 */
+export interface Loan {
+  id: string
+  name: string
+  balance: number
+  balanceAsOf: string
+  createdAt: number
+  /** 연이율 (%, 예: 4.5). 상환 예측에만 쓴다 */
+  annualRate?: number
+  /** 매달 갚는 원리금. 없으면 최근 상환 기록의 월평균으로 추정 */
+  monthlyPayment?: number
+}
+
 export type DashboardWidgetId =
+  | 'loans'
   | 'month-close-helper'
   | 'subscription-alert'
   | 'recurring-pending'
