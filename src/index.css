@@ -402,12 +402,18 @@ select option {
   bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
 }
 
+/* 배너·토스트는 추가 버튼(5.25rem + 3rem) 위에 8px 띄워 겹치지 않게 둔다. */
 .bottom-banner-safe {
-  bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+  bottom: calc(8.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 .bottom-toast-safe {
-  bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+  bottom: calc(8.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* 추가 메뉴가 열려 있으면 두 번째 메뉴 버튼(12.25rem + 3rem) 위로 올린다. */
+.bottom-toast-over-dial {
+  bottom: calc(15.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 /* ── 접근성: 키보드 포커스 표시 ── */

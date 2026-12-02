@@ -38,7 +38,7 @@ function RingProgress({
                 cy={size / 2}
                 r={r}
                 fill="none"
-                stroke="#2C2C2E"
+                style={{ stroke: "var(--raised)" }}
                 strokeWidth={sw}
             />
             <circle
@@ -543,7 +543,7 @@ export default function GoalsView({
                                                     onClick={() =>
                                                         setConfirmingId(null)
                                                     }
-                                                    className="px-2 h-7 rounded-lg bg-[#2C2C2E] text-[#8B95A1] text-[10px] font-bold"
+                                                    className="px-3 h-11 rounded-lg bg-[#2C2C2E] text-[#8B95A1] text-xs font-bold"
                                                 >
                                                     취소
                                                 </button>
@@ -551,7 +551,7 @@ export default function GoalsView({
                                                     onClick={() =>
                                                         confirmDelete(g.id)
                                                     }
-                                                    className="px-2 h-7 rounded-lg bg-[#F25260]/20 text-[#F25260] text-[10px] font-bold"
+                                                    className="px-3 h-11 rounded-lg bg-[#F25260]/20 text-[#F25260] text-xs font-bold"
                                                 >
                                                     삭제
                                                 </button>
@@ -561,18 +561,18 @@ export default function GoalsView({
                                                 <button
                                                     onClick={() => openEdit(g)}
                                                     aria-label={`${g.name} 목표 수정`}
-                                                    className="w-7 h-7 rounded-lg bg-[#2C2C2E] flex items-center justify-center text-[#8B95A1] hover:text-white transition-colors"
+                                                    className="w-11 h-11 rounded-lg bg-[#2C2C2E] flex items-center justify-center text-[#8B95A1] hover:text-white transition-colors"
                                                 >
-                                                    <Pencil size={11} />
+                                                    <Pencil size={14} />
                                                 </button>
                                                 <button
                                                     onClick={() =>
                                                         handleDelete(g.id)
                                                     }
                                                     aria-label={`${g.name} 목표 삭제`}
-                                                    className="w-7 h-7 rounded-lg bg-[#2C2C2E] flex items-center justify-center text-[#8B95A1] hover:text-[#F25260] transition-colors"
+                                                    className="w-11 h-11 rounded-lg bg-[#2C2C2E] flex items-center justify-center text-[#8B95A1] hover:text-[#F25260] transition-colors"
                                                 >
-                                                    <Trash2 size={11} />
+                                                    <Trash2 size={14} />
                                                 </button>
                                             </>
                                         )}
@@ -606,12 +606,12 @@ export default function GoalsView({
                                                         ? done
                                                             ? "#2ACF6A"
                                                             : g.color
-                                                        : "#1C1C1E",
+                                                        : "var(--surface)",
                                                     borderColor: reached
                                                         ? done
                                                             ? "#2ACF6A"
                                                             : g.color
-                                                        : "#3A3A3C",
+                                                        : "color-mix(in srgb, var(--muted) 45%, transparent)",
                                                 }}
                                             />
                                         );
@@ -673,7 +673,8 @@ export default function GoalsView({
                                                     setDepositMode("sub");
                                                     setDepositStr("");
                                                 }}
-                                                className="w-8 h-8 rounded-xl bg-[#2C2C2E] flex items-center justify-center text-[#8B95A1] hover:text-white transition-colors"
+                                                aria-label={`${g.name} 목표에서 빼기`}
+                                                className="w-11 h-11 rounded-xl bg-[#2C2C2E] flex items-center justify-center text-[#8B95A1] hover:text-white transition-colors"
                                             >
                                                 <Minus size={13} />
                                             </button>
@@ -683,7 +684,8 @@ export default function GoalsView({
                                                     setDepositMode("add");
                                                     setDepositStr("");
                                                 }}
-                                                className="w-8 h-8 rounded-xl flex items-center justify-center text-white font-bold transition-colors"
+                                                aria-label={`${g.name} 목표에 더하기`}
+                                                className="w-11 h-11 rounded-xl flex items-center justify-center text-white font-bold transition-colors"
                                                 style={{
                                                     backgroundColor: g.color,
                                                 }}
@@ -784,7 +786,8 @@ export default function GoalsView({
                             </p>
                             <button
                                 onClick={() => setDepositGoal(null)}
-                                className="w-8 h-8 flex items-center justify-center rounded-full bg-[#2C2C2E] text-[#8B95A1]"
+                                aria-label="닫기"
+                                className="w-11 h-11 flex items-center justify-center rounded-full bg-[#2C2C2E] text-[#8B95A1]"
                             >
                                 <X size={16} />
                             </button>
@@ -847,7 +850,8 @@ export default function GoalsView({
                             </p>
                             <button
                                 onClick={() => setShowSheet(false)}
-                                className="w-8 h-8 flex items-center justify-center rounded-full bg-[#2C2C2E] text-[#8B95A1]"
+                                aria-label="닫기"
+                                className="w-11 h-11 flex items-center justify-center rounded-full bg-[#2C2C2E] text-[#8B95A1]"
                             >
                                 <X size={16} />
                             </button>

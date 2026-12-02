@@ -42,7 +42,7 @@ interface Props {
   onTransactionAdd: () => void
   onTransactionEdit: (t: Transaction) => void
   onTransactionDelete: (id: string) => void
-  onBulkDeleteTransactions?: (ids: string[]) => void
+  onBulkDeleteTransactions?: (ids: string[], onConfirmed?: () => void) => void
   onBulkEditTransactions?: (ids: string[], category: string) => void
   onTransactionArchive: (transactionIds: string[]) => void
   onMemoAdd: (title: string, content: string, category?: string, date?: string, dateEnd?: string) => void

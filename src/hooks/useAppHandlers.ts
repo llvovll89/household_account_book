@@ -106,25 +106,20 @@ export function useAppHandlers({
     [transactions, budgets, editingTransaction, persist, setTransactions, dispatchUI, onRecordSaved]
   )
 
+  // 확인 없이 바로 삭제한다. 내역 화면이 '실행 취소' 토스트로 3.5초 유예한 뒤 호출하므로 확인창을 또 띄우지 않는다.
   const handleDeleteTransaction = useCallback((id: string) => {
-    dispatchUI({
-      type: 'OPEN_CONFIRM',
-      message: '이 내역을 삭제할까요?',
-      onConfirm: () => {
-        setTransactions((prev) => {
-          const transaction = prev.find((t) => t.id === id)
-          if (transaction?.receiptImageUrl && auth.currentUser) {
-            void deleteReceiptImage(auth.currentUser.uid, id).catch((e) => {
-              console.error('Failed to delete receipt image:', e)
-            })
-          }
-          const next = prev.filter((t) => t.id !== id)
-          persist(() => saveTransactions(next), '거래 삭제 저장에 실패했습니다.', 'transactions')
-          return next
+    setTransactions((prev) => {
+      const transaction = prev.find((t) => t.id === id)
+      if (transaction?.receiptImageUrl && auth.currentUser) {
+        void deleteReceiptImage(auth.currentUser.uid, id).catch((e) => {
+          console.error('Failed to delete receipt image:', e)
         })
-      },
+      }
+      const next = prev.filter((t) => t.id !== id)
+      persist(() => saveTransactions(next), '거래 삭제 저장에 실패했습니다.', 'transactions')
+      return next
     })
-  }, [persist, setTransactions, dispatchUI])
+  }, [persist, setTransactions])
 
   const handleTransactionArchive = useCallback((transactionIds: string[]) => {
     const ids = new Set(transactionIds)
@@ -145,11 +140,13 @@ export function useAppHandlers({
     showToast(`${ids.length}개 내역의 카테고리를 변경했어요`, 2000, 'success')
   }, [persist, setTransactions])
 
-  const handleBulkDeleteTransactions = useCallback((ids: string[]) => {
+  // onConfirmed: 사용자가 확인했을 때만 호출 — 취소하면 화면의 선택 상태를 그대로 둔다.
+  const handleBulkDeleteTransactions = useCallback((ids: string[], onConfirmed?: () => void) => {
     dispatchUI({
       type: 'OPEN_CONFIRM',
       message: `선택한 ${ids.length}개 내역을 삭제할까요?`,
       onConfirm: () => {
+        onConfirmed?.()
         const idSet = new Set(ids)
         setTransactions((prev) => {
           prev.filter((t) => idSet.has(t.id) && t.receiptImageUrl && auth.currentUser).forEach((t) => {
@@ -440,19 +437,14 @@ export function useAppHandlers({
     })
   }, [persist, setMemos])
 
+  // 메모 화면이 '실행 취소' 토스트로 유예한 뒤 호출하므로 확인 없이 바로 삭제한다.
   const handleDeleteMemo = useCallback((id: string) => {
-    dispatchUI({
-      type: 'OPEN_CONFIRM',
-      message: '이 메모를 삭제할까요?',
-      onConfirm: () => {
-        setMemos((prev) => {
-          const next = prev.filter((m) => m.id !== id)
-          persist(() => saveMemos(next), '메모 삭제 저장에 실패했습니다.', 'memos')
-          return next
-        })
-      },
+    setMemos((prev) => {
+      const next = prev.filter((m) => m.id !== id)
+      persist(() => saveMemos(next), '메모 삭제 저장에 실패했습니다.', 'memos')
+      return next
     })
-  }, [persist, setMemos, dispatchUI])
+  }, [persist, setMemos])
 
   const handleTogglePin = useCallback((id: string) => {
     setMemos((prev) => {

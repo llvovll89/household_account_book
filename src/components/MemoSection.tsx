@@ -73,15 +73,15 @@ function formatMemoDate(dateStr: string, dateEndStr?: string) {
     return `${start}~${parseInt(em)}.${ed}`;
 }
 
-// 다크 파스텔 배경
+// 파스텔 카드 배경 — 실제 색은 테마별로 interface.css의 --memo-card-* 에서 정의
 const CARD_COLORS = [
-    "#1A1F2E",
-    "#1E1A2E",
-    "#1A2420",
-    "#21191A",
-    "#1A1E2C",
-    "#1E2018",
-    "#1C1E28",
+    "var(--memo-card-0)",
+    "var(--memo-card-1)",
+    "var(--memo-card-2)",
+    "var(--memo-card-3)",
+    "var(--memo-card-4)",
+    "var(--memo-card-5)",
+    "var(--memo-card-6)",
 ];
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -91,7 +91,7 @@ function todayStr() {
 }
 
 export default function MemoSection({
-    memos,
+    memos: allMemos,
     onAdd,
     onUpdate,
     onDelete,
@@ -115,10 +115,32 @@ export default function MemoSection({
     const pendingMemoDeleteTimers = useRef<
         Map<string, ReturnType<typeof setTimeout>>
     >(new Map());
+    const [pendingDeleteIds, setPendingDeleteIds] = useState<Set<string>>(
+        () => new Set(),
+    );
+    // 실행 취소를 기다리는 메모는 카드·캘린더에서 바로 숨긴다.
+    const memos = useMemo(
+        () =>
+            pendingDeleteIds.size === 0
+                ? allMemos
+                : allMemos.filter((m) => !pendingDeleteIds.has(m.id)),
+        [allMemos, pendingDeleteIds],
+    );
+
+    function setMemoPending(id: string, pending: boolean) {
+        setPendingDeleteIds((prev) => {
+            const next = new Set(prev);
+            if (pending) next.add(id);
+            else next.delete(id);
+            return next;
+        });
+    }
 
     function handleDeleteWithUndo(id: string) {
+        setMemoPending(id, true);
         const timer = setTimeout(() => {
             onDelete(id);
+            setMemoPending(id, false);
             pendingMemoDeleteTimers.current.delete(id);
         }, 3500);
         pendingMemoDeleteTimers.current.set(id, timer);
@@ -127,6 +149,7 @@ export default function MemoSection({
             onClick: () => {
                 clearTimeout(pendingMemoDeleteTimers.current.get(id));
                 pendingMemoDeleteTimers.current.delete(id);
+                setMemoPending(id, false);
             },
         });
     }
@@ -372,8 +395,12 @@ export default function MemoSection({
                             className="bg-transparent text-white text-xs placeholder:text-[#4E5968] outline-none w-full min-w-0"
                         />
                         {search && (
-                            <button onClick={() => setSearch("")}>
-                                <X size={10} className="text-[#4E5968]" />
+                            <button
+                                onClick={() => setSearch("")}
+                                aria-label="검색어 지우기"
+                                className="w-11 h-11 -my-3 -mr-3 flex items-center justify-center shrink-0"
+                            >
+                                <X size={12} className="text-[#4E5968]" />
                             </button>
                         )}
                     </div>
@@ -462,7 +489,7 @@ export default function MemoSection({
                                     </p>
                                 )}
 
-                                <div className="flex items-center justify-between mt-auto pt-2 border-t border-white/5">
+                                <div className="flex flex-wrap items-center justify-between gap-x-1 mt-auto pt-2 border-t border-white/5">
                                     <span className="text-[10px] text-[#4E5968]">
                                         {memo.date
                                             ? formatMemoDate(
@@ -471,7 +498,7 @@ export default function MemoSection({
                                               )
                                             : formatDate(memo.updatedAt)}
                                     </span>
-                                    <div className="flex gap-0.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                                    <div className="flex -mr-2 -mb-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                                         <button
                                             onClick={() => onTogglePin(memo.id)}
                                             aria-label={
@@ -479,10 +506,10 @@ export default function MemoSection({
                                                     ? "고정 해제"
                                                     : "메모 고정"
                                             }
-                                            className="p-1.5 rounded-lg hover:bg-white/5 transition-colors"
+                                            className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-white/5 transition-colors"
                                         >
                                             <Pin
-                                                size={10}
+                                                size={14}
                                                 className={
                                                     memo.pinned
                                                         ? "text-[#F5BE3A]"
@@ -493,10 +520,10 @@ export default function MemoSection({
                                         <button
                                             onClick={() => openEdit(memo)}
                                             aria-label="메모 수정"
-                                            className="p-1.5 rounded-lg hover:bg-white/5 transition-colors"
+                                            className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-white/5 transition-colors"
                                         >
                                             <Pencil
-                                                size={10}
+                                                size={14}
                                                 className="text-[#4E5968]"
                                             />
                                         </button>
@@ -505,10 +532,10 @@ export default function MemoSection({
                                                 handleDeleteWithUndo(memo.id)
                                             }
                                             aria-label="메모 삭제"
-                                            className="p-1.5 rounded-lg hover:bg-[#F25260]/15 transition-colors"
+                                            className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-[#F25260]/15 transition-colors"
                                         >
                                             <Trash2
-                                                size={10}
+                                                size={14}
                                                 className="text-[#F25260]"
                                             />
                                         </button>
@@ -615,7 +642,7 @@ export default function MemoSection({
                                 </span>
                                 <button
                                     onClick={() => setSelectedDate(null)}
-                                    className="w-7 h-7 rounded-full bg-[#2C2C2E] flex items-center justify-center"
+                                    className="w-11 h-11 rounded-full bg-[#2C2C2E] flex items-center justify-center"
                                     aria-label="상세 닫기"
                                 >
                                     <X size={12} className="text-[#8B95A1]" />
@@ -712,7 +739,7 @@ export default function MemoSection({
                                                                 ? "고정 해제"
                                                                 : "메모 고정"
                                                         }
-                                                        className="p-1.5 rounded-lg hover:bg-white/5 transition-colors"
+                                                        className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-white/5 transition-colors"
                                                     >
                                                         <Pin
                                                             size={11}
@@ -731,7 +758,7 @@ export default function MemoSection({
                                                             openEdit(memo);
                                                         }}
                                                         aria-label="메모 수정"
-                                                        className="p-1.5 rounded-lg hover:bg-white/5 transition-colors"
+                                                        className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-white/5 transition-colors"
                                                     >
                                                         <Pencil
                                                             size={11}
@@ -745,7 +772,7 @@ export default function MemoSection({
                                                             )
                                                         }
                                                         aria-label="메모 삭제"
-                                                        className="p-1.5 rounded-lg hover:bg-[#F25260]/15 transition-colors"
+                                                        className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-[#F25260]/15 transition-colors"
                                                     >
                                                         <Trash2
                                                             size={11}
@@ -789,7 +816,8 @@ export default function MemoSection({
                                 </div>
                                 <button
                                     onClick={handleCancel}
-                                    className="w-8 h-8 rounded-full bg-[#2C2C2E] flex items-center justify-center"
+                                    aria-label="닫기"
+                                    className="w-11 h-11 rounded-full bg-[#2C2C2E] flex items-center justify-center"
                                 >
                                     <X size={14} className="text-[#8B95A1]" />
                                 </button>
@@ -822,7 +850,7 @@ export default function MemoSection({
                                                         ),
                                                     )
                                                 }
-                                                className="w-5 h-5 rounded-full bg-[#F25260]/15 flex items-center justify-center shrink-0"
+                                                className="w-11 h-11 -my-2 -mr-2 rounded-full flex items-center justify-center shrink-0 hover:bg-[#F25260]/15"
                                                 aria-label="대기열에서 제거"
                                             >
                                                 <X

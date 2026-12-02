@@ -1506,7 +1506,7 @@ export default function App() {
         <div className="ledger-app min-h-dvh bg-[#111111] pb-nav-safe">
             <a href="#ledger-main" className="skip-link">본문으로 건너뛰기</a>
             {needRefresh && (
-                <div className="fixed bottom-toast-safe left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2.5rem)] max-w-sm">
+                <div className={`fixed ${fabExpanded ? "bottom-toast-over-dial" : "bottom-toast-safe"} left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2.5rem)] max-w-sm`}>
                     <div className="flex items-center gap-3 bg-[#1C1C1E] border border-[rgba(255,255,255,0.08)] rounded-2xl px-4 py-3.5 shadow-xl">
                         <RefreshCw
                             size={16}
@@ -2237,7 +2237,7 @@ export default function App() {
                         onFocus={prefetchHelp}
                         onTouchStart={prefetchHelp}
                         aria-label="사용 가이드"
-                        className="pointer-events-auto absolute left-5 bottom-fab-safe w-10 h-10 bg-[#1C1C1E] border border-white/10 hover:bg-[#2C2C2E] active:scale-95 text-[#8B95A1] hover:text-white rounded-full flex items-center justify-center transition-all text-sm font-bold"
+                        className="pointer-events-auto absolute left-5 bottom-fab-safe w-11 h-11 bg-[#1C1C1E] border border-white/10 hover:bg-[#2C2C2E] active:scale-95 text-[#8B95A1] hover:text-white rounded-full flex items-center justify-center transition-all text-sm font-bold"
                     >
                         ?
                     </button>
@@ -2267,7 +2267,7 @@ export default function App() {
                 <div
                     role={toastVariant === "error" ? "alert" : "status"}
                     aria-atomic="true"
-                    className={`fixed bottom-toast-safe left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2.5rem)] max-w-sm ${toastAction ? "pointer-events-auto" : "pointer-events-none"}`}
+                    className={`fixed ${fabExpanded ? "bottom-toast-over-dial" : "bottom-toast-safe"} left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2.5rem)] max-w-sm ${toastAction ? "pointer-events-auto" : "pointer-events-none"}`}
                 >
                     <div className="flex items-center gap-3 bg-[#1C1C1E] border border-[rgba(255,255,255,0.08)] rounded-2xl px-4 py-3 shadow-xl">
                         {toastVariant === "success" && (
@@ -2304,7 +2304,7 @@ export default function App() {
                                     setToastMsg(null);
                                     setToastAction(null);
                                 }}
-                                className="shrink-0 text-[13px] font-bold text-[#3D8EF8] hover:text-[#79B2FF] transition-colors px-2 py-1 rounded-lg hover:bg-[#3D8EF8]/10"
+                                className="shrink-0 min-h-11 -my-2 text-[13px] font-bold text-[#3D8EF8] hover:text-[#79B2FF] transition-colors px-3 rounded-lg hover:bg-[#3D8EF8]/10"
                             >
                                 {toastAction.label}
                             </button>
