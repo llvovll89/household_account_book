@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Bell, CalendarClock, CreditCard, PencilLine, PiggyBank, Repeat, X } from 'lucide-react'
 import { buildNotifications, type NotificationInput, type NotificationKind } from '../lib/notifications'
 import { InlineDialog } from './ui/InlineDialog'
@@ -64,7 +65,8 @@ export function NotificationCenter(props: Props) {
           </span>
         )}
       </button>
-      {open && (
+      {/* 헤더(모바일에서 z-40 쌓임 맥락) 밖으로 꺼내야 하단 메뉴 위에 뜬다 */}
+      {open && createPortal(
         <InlineDialog
           onClose={() => setOpen(false)}
           label="알림"
@@ -75,11 +77,11 @@ export function NotificationCenter(props: Props) {
             <p className="text-base font-bold text-fg">알림</p>
             <div className="flex items-center gap-2">
               {notifications.length > 1 && (
-                <button type="button" onClick={() => dismiss(notifications.map((n) => n.id))} className="text-[12px] font-semibold text-accent px-2 py-1">
+                <button type="button" onClick={() => dismiss(notifications.map((n) => n.id))} className="min-h-11 text-[12px] font-semibold text-accent px-2">
                   모두 확인
                 </button>
               )}
-              <button type="button" onClick={() => setOpen(false)} aria-label="알림 닫기" className="w-9 h-9 rounded-full bg-raised flex items-center justify-center text-muted">
+              <button type="button" onClick={() => setOpen(false)} aria-label="알림 닫기" className="w-11 h-11 rounded-full bg-raised flex items-center justify-center text-muted">
                 <X size={16} />
               </button>
             </div>
@@ -97,7 +99,7 @@ export function NotificationCenter(props: Props) {
                       <p className="text-[13px] font-semibold text-fg">{n.title}</p>
                       <p className="text-[11px] text-muted num">{n.body}</p>
                     </div>
-                    <button type="button" onClick={() => dismiss([n.id])} aria-label={`${n.title} 알림 확인`} className="w-9 h-9 rounded-full flex items-center justify-center text-muted hover:text-fg">
+                    <button type="button" onClick={() => dismiss([n.id])} aria-label={`${n.title} 알림 확인`} className="w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-muted hover:text-fg">
                       <X size={14} />
                     </button>
                   </li>
@@ -105,7 +107,8 @@ export function NotificationCenter(props: Props) {
               })}
             </ul>
           )}
-        </InlineDialog>
+        </InlineDialog>,
+        document.body,
       )}
     </>
   )

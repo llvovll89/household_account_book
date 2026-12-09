@@ -9,6 +9,7 @@ afterEach(cleanup)
 const handlers = () => ({
   onOpenImport: vi.fn(), onOpenPaymentMethods: vi.fn(), onOpenAutoCategoryRules: vi.fn(), onOpenBackup: vi.fn(),
   onReset: vi.fn(), onLogout: vi.fn(), onLogin: vi.fn(), onPrefetchImport: vi.fn(),
+  onOpenHelp: vi.fn(), onPrefetchHelp: vi.fn(),
 })
 
 it('offers the same tools when signed out, plus a login button, and closes after a choice', () => {
@@ -31,4 +32,13 @@ it('shows the account and logout when signed in', () => {
   expect(screen.getByText('a@b.c')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: /로그아웃/ }))
   expect(h.onLogout).toHaveBeenCalled()
+})
+
+it('opens the usage guide from the menu (it replaced the floating ? button)', () => {
+  const h = handlers()
+  render(createElement(HeaderMenu, { user: null, ...h }))
+  fireEvent.click(screen.getByRole('button', { name: '메뉴' }))
+  fireEvent.click(screen.getByRole('button', { name: /사용 가이드/ }))
+  expect(h.onOpenHelp).toHaveBeenCalled()
+  expect(screen.queryByRole('button', { name: /사용 가이드/ })).toBeNull()
 })

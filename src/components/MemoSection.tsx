@@ -372,7 +372,7 @@ export default function MemoSection({
                             setSelectedDate(null);
                         }}
                         aria-pressed={viewMode === "cards"}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 ${viewMode === "cards" ? "bg-action text-on-action" : "bg-raised text-muted"}`}
+                        className={`tap-target px-3 py-1.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 ${viewMode === "cards" ? "bg-action text-on-action" : "bg-raised text-muted"}`}
                     >
                         <LayoutGrid size={12} />
                         카드
@@ -380,7 +380,7 @@ export default function MemoSection({
                     <button
                         onClick={() => setViewMode("calendar")}
                         aria-pressed={viewMode === "calendar"}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 ${viewMode === "calendar" ? "bg-action text-on-action" : "bg-raised text-muted"}`}
+                        className={`tap-target px-3 py-1.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 ${viewMode === "calendar" ? "bg-action text-on-action" : "bg-raised text-muted"}`}
                     >
                         <CalendarDays size={12} />
                         캘린더
@@ -507,7 +507,7 @@ export default function MemoSection({
                                                     ? "고정 해제"
                                                     : "메모 고정"
                                             }
-                                            className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-white/5 transition-colors"
+                                            className="tap-target-y w-9 h-9 flex items-center justify-center rounded-lg hover:bg-white/5 transition-colors"
                                         >
                                             <Pin
                                                 size={14}
@@ -521,7 +521,7 @@ export default function MemoSection({
                                         <button
                                             onClick={() => openEdit(memo)}
                                             aria-label="메모 수정"
-                                            className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-white/5 transition-colors"
+                                            className="tap-target-y w-9 h-9 flex items-center justify-center rounded-lg hover:bg-white/5 transition-colors"
                                         >
                                             <Pencil
                                                 size={14}
@@ -533,7 +533,7 @@ export default function MemoSection({
                                                 handleDeleteWithUndo(memo.id)
                                             }
                                             aria-label="메모 삭제"
-                                            className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-tone-red/15 transition-colors"
+                                            className="tap-target-y w-9 h-9 flex items-center justify-center rounded-lg hover:bg-tone-red/15 transition-colors"
                                         >
                                             <Trash2
                                                 size={14}

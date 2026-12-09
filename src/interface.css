@@ -239,8 +239,9 @@ button[aria-pressed="true"] { border-color: var(--line); }
 .category-icon { display: inline-block; vertical-align: middle; flex-shrink: 0; }
 
 /* Product controls share one semantic palette in both themes. */
-:root { --category-blue: #91b8ed; --category-violet: #b4a1ed; --category-pink: #e7a4cf; --category-green: #86c9b1; --category-teal: #79c9bc; --category-orange: #e8b47b; --category-gold: #dac083; --category-red: #eea3a3; --category-cyan: #7dc7d4; --category-muted: #a4adb7; }
-:root[data-theme="light"] { --category-blue: #315f9e; --category-violet: #6a4ba2; --category-pink: #963e78; --category-green: #24694f; --category-teal: #24665c; --category-orange: #83501d; --category-gold: #76591b; --category-red: #a33e46; --category-cyan: #206574; --category-muted: #596674; }
+/* 12개 지출 카테고리가 한 도넛에 함께 나와도 구분되도록 색끼리 떨어뜨렸다 (CIE76 ΔE ≥ 17, 글자 대비 4.5:1 이상) */
+:root { --category-blue: #86a9f5; --category-indigo: #a99cf8; --category-violet: #dca0e6; --category-pink: #f0a3c4; --category-green: #9bd48e; --category-teal: #5fcab8; --category-cyan: #62d8e6; --category-lime: #c9e07a; --category-orange: #f59e62; --category-gold: #ead06a; --category-red: #f08f8f; --category-muted: #a4adb7; }
+:root[data-theme="light"] { --category-blue: #2b62a8; --category-indigo: #4a3fb5; --category-violet: #8a3a9e; --category-pink: #a8365f; --category-green: #256f2c; --category-teal: #0f6b5e; --category-cyan: #00677a; --category-lime: #5b6a00; --category-orange: #a8440c; --category-gold: #7d6000; --category-red: #b2222e; --category-muted: #596674; }
 .transaction-dialog { overflow: hidden; }
 .transaction-scroll { scroll-padding-block: 20px; overscroll-behavior: contain; }
 .transaction-scroll :is(input, textarea, select, .loan-split) { scroll-margin-block: 20px; }
@@ -347,6 +348,13 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   body:has(.ledger-add-button[aria-expanded="true"]) :is(.bottom-toast-safe, .bottom-banner-safe) { bottom: calc(15.75rem + env(safe-area-inset-bottom, 0px)); }
 }
 #transaction-active-filters > button { min-height: 36px; padding-inline: 12px; }
+/* Small controls keep their look but get a 44px touch area on touch screens.
+   .tap-target-y grows only vertically: for buttons packed side by side (edit next to delete), so one never takes the other's taps. */
+@media (pointer: coarse) {
+  .tap-target, .tap-target-y { position: relative; }
+  .tap-target::after, .tap-target-y::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+  .tap-target-y::after { width: 100%; }
+}
 .transaction-bulk-bar > div { flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 100%; padding: 10px 12px; }
 .transaction-bulk-bar button { min-height: 44px; }
 @media (min-width: 1024px) { .transaction-bulk-bar { left: 224px; bottom: 28px; } }
@@ -361,7 +369,6 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .ledger-main { padding: 18px max(14px, env(safe-area-inset-right, 0px)) 24px max(14px, env(safe-area-inset-left, 0px)); }
   .workspace-heading { margin-bottom: 16px; }
   .workspace-heading p { display: none; }
-  .ledger-navigation-items { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .ledger-navigation-item { min-height: 64px; }
   .ledger-navigation-label { font-size: 11px; }
   .transaction-entry-row { padding-inline: 14px; gap: 10px; min-height: 72px; }

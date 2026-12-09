@@ -17,6 +17,7 @@ import { LoansModal } from './LoansModal'
 import { TransfersModal } from './TransfersModal'
 import { loadSettings, saveSettings } from '../lib/storage'
 import { useMonthlyData } from '../lib/useMonthlyData'
+import { getExpenseGroup } from '../lib/expenseBreakdown'
 import SparklineCard from './charts/SparklineCard'
 import BudgetGauge from './charts/BudgetGauge'
 import { fmt, fmtPrice, fmtShort, parseYmdLocal, shiftYM, toLocalDateStr, toYearMonth } from '../lib/format'
@@ -638,10 +639,11 @@ export default function MonthlyDashboard({ transactions, budgets, recurring, goa
       .slice(0, 3)
   }, [spentByCategory, prevMonthCategorySpend, yearMonth])
 
-  // 소비 이상 감지 (전월 대비 30% 이상 && 2만원 이상 급증)
+  // 소비 이상 감지 (전월 대비 30% 이상 && 2만원 이상 급증). 저축·대출 상환은 소비가 아니라서 보지 않는다
   const spendingSpikes = useMemo(() => {
     return Object.entries(spentByCategory)
       .filter(([cat, amt]) => {
+        if (getExpenseGroup({ category: cat }) !== 'consumption') return false
         const prev = prevMonthCategorySpend[cat] ?? 0
         if (prev === 0) return false
         const increase = amt - prev

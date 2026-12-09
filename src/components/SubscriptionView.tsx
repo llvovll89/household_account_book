@@ -303,14 +303,14 @@ export default function SubscriptionView({ subscriptions, addTrigger, onChange, 
                         <button
                           onClick={() => openEdit(sub)}
                           aria-label={`${sub.name} 구독 수정`}
-                          className="w-9 h-9 rounded-lg bg-raised flex items-center justify-center text-muted hover:text-white transition-colors"
+                          className="tap-target-y w-9 h-9 rounded-lg bg-raised flex items-center justify-center text-muted hover:text-white transition-colors"
                         >
                           <Pencil size={11} />
                         </button>
                         <button
                           onClick={() => handleDelete(sub.id)}
                           aria-label={`${sub.name} 구독 삭제`}
-                          className="w-9 h-9 rounded-lg bg-raised flex items-center justify-center text-muted hover:text-tone-red transition-colors"
+                          className="tap-target-y w-9 h-9 rounded-lg bg-raised flex items-center justify-center text-muted hover:text-tone-red transition-colors"
                         >
                           <Trash2 size={11} />
                         </button>

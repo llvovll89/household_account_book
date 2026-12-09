@@ -236,9 +236,6 @@ export default function TransactionList({
     const [pendingDeleteIds, setPendingDeleteIds] = useState<Set<string>>(
         new Set(),
     );
-    const [swipeHintSeen, setSwipeHintSeen] = useState(
-        () => localStorage.getItem("hb_swipe_hint_seen") === "1",
-    );
     const searchInputRef = useRef<HTMLInputElement | null>(null);
     const [cardBillingDay, setCardBillingDay] = useState(25);
     const [editingBillingDay, setEditingBillingDay] = useState(false);
@@ -1162,7 +1159,7 @@ export default function TransactionList({
                                                     type="button"
                                                     aria-pressed={searchAllPeriods === all}
                                                     onClick={() => setSearchAllPeriods(all)}
-                                                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors ${searchAllPeriods === all ? "bg-tone-blue/20 text-accent" : "bg-raised text-muted hover:text-fg"}`}
+                                                    className={`tap-target px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors ${searchAllPeriods === all ? "bg-tone-blue/20 text-accent" : "bg-raised text-muted hover:text-fg"}`}
                                                 >
                                                     {all ? "전체 기간" : "이번 달"}
                                                 </button>
@@ -1928,7 +1925,7 @@ export default function TransactionList({
                                         {onOpenTagManager && (
                                             <button
                                                 onClick={onOpenTagManager}
-                                                className="text-[11px] font-semibold text-muted hover:text-white px-2 py-1 rounded-lg bg-raised transition-colors"
+                                                className="tap-target text-[11px] font-semibold text-muted hover:text-white px-2 py-1 rounded-lg bg-raised transition-colors"
                                             >
                                                 관리
                                             </button>
@@ -2385,14 +2382,23 @@ export default function TransactionList({
                                                             -{fmt(dayExpense)}
                                                         </span>
                                                     )}
-                                                    <span
-                                                        className={`text-[11px] font-bold num pl-1 border-l border-white/10 ${dayBalance >= 0 ? "text-accent" : "text-expense"}`}
-                                                    >
-                                                        {dayBalance >= 0
-                                                            ? "+"
-                                                            : ""}
-                                                        {fmt(dayBalance)}
-                                                    </span>
+                                                    {/* 수입·지출이 함께 있는 날만 순액을 붙인다 (한쪽뿐이면 같은 숫자가 반복된다) */}
+                                                    {dayIncome > 0 &&
+                                                        dayExpense > 0 && (
+                                                            <span
+                                                                className={`text-[11px] font-bold num pl-1 border-l border-white/10 ${dayBalance >= 0 ? "text-accent" : "text-expense"}`}
+                                                            >
+                                                                <span className="sr-only">
+                                                                    순액{" "}
+                                                                </span>
+                                                                {dayBalance >= 0
+                                                                    ? "+"
+                                                                    : ""}
+                                                                {fmt(
+                                                                    dayBalance,
+                                                                )}
+                                                            </span>
+                                                        )}
                                                     <ChevronDown
                                                         size={13}
                                                         className={`text-muted transition-transform duration-200 shrink-0 ${collapsedGroups.has(date) ? "-rotate-90" : ""}`}
@@ -2416,9 +2422,6 @@ export default function TransactionList({
                                                             const isSwiped =
                                                                 swipedId ===
                                                                 t.id;
-                                                            const isFirstEverItem =
-                                                                !swipeHintSeen &&
-                                                                idx === 0;
                                                             return (
                                                                 <div
                                                                     key={t.id}
@@ -2434,17 +2437,6 @@ export default function TransactionList({
                                                                                 : undefined,
                                                                     }}
                                                                 >
-                                                                    {/* 스와이프 힌트 (첫 방문 시) */}
-                                                                    {isFirstEverItem &&
-                                                                        !isSwiped && (
-                                                                            <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 z-10 animate-pulse pointer-events-none">
-                                                                                <span className="text-[10px] font-bold text-muted bg-raised px-2 py-1 rounded-lg">
-                                                                                    ←
-                                                                                    스와이프로
-                                                                                    편집/삭제
-                                                                                </span>
-                                                                            </div>
-                                                                        )}
                                                                     {/* 스와이프 액션 패널 */}
                                                                     <div
                                                                         className={`absolute right-0 top-0 bottom-0 flex items-center gap-1 px-3 transition-all duration-200 ${isSwiped ? "opacity-100" : "opacity-0 pointer-events-none"}`}
@@ -2625,17 +2617,6 @@ export default function TransactionList({
                                                                                 setSwipedId(
                                                                                     t.id,
                                                                                 );
-                                                                                if (
-                                                                                    !swipeHintSeen
-                                                                                ) {
-                                                                                    setSwipeHintSeen(
-                                                                                        true,
-                                                                                    );
-                                                                                    localStorage.setItem(
-                                                                                        "hb_swipe_hint_seen",
-                                                                                        "1",
-                                                                                    );
-                                                                                }
                                                                             } else if (
                                                                                 deltaX >
                                                                                 swipeThresholds.close
@@ -2883,7 +2864,7 @@ export default function TransactionList({
                                                                                         );
                                                                                     }}
                                                                                     aria-label={`${t.category} 내역 수정`}
-                                                                                    className="p-2.5 rounded-xl hover:bg-tone-blue/15 text-muted hover:text-tone-blue transition-colors"
+                                                                                    className="tap-target-y p-2.5 rounded-xl hover:bg-tone-blue/15 text-muted hover:text-tone-blue transition-colors"
                                                                                 >
                                                                                     <Pencil
                                                                                         size={
@@ -2901,7 +2882,7 @@ export default function TransactionList({
                                                                                         );
                                                                                     }}
                                                                                     aria-label={`${t.category} 내역 삭제`}
-                                                                                    className="p-2.5 rounded-xl hover:bg-tone-red/15 text-muted hover:text-tone-red transition-colors"
+                                                                                    className="tap-target-y p-2.5 rounded-xl hover:bg-tone-red/15 text-muted hover:text-tone-red transition-colors"
                                                                                 >
                                                                                     <Trash2
                                                                                         size={

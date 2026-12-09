@@ -22,13 +22,13 @@ import {
 import type {Budget, Transaction, UserPaymentMethod} from "../types";
 import {CATEGORY_EMOJI} from "../types";
 import ExpenseBreakdown from "./ExpenseBreakdown";
+import { findSpendingAnomalies } from "../lib/spendingAnomalies";
 import SpendingAnalysisView from "./SpendingAnalysisView";
 import EmptyState from "./ui/EmptyState";
 import {useMonthlyData} from "../lib/useMonthlyData";
 import {fmt as fmtFull, fmtShort as fmt, parseYmdLocal, shiftYM} from "../lib/format";
 import TrendAreaChart from "./charts/TrendAreaChart";
 import WeekdayBarChart from "./charts/WeekdayBarChart";
-import DonutChart from "./charts/DonutChart";
 import YearlyBarChart from "./charts/YearlyBarChart";
 import CumulativeLineChart from "./charts/CumulativeLineChart";
 import CashflowChart from "./charts/CashflowChart";
@@ -254,32 +254,19 @@ export default function Analytics({
             .slice(0, 6);
     }, [transactions, yearMonth, currentExpense]);
 
-    // ── 소비 이상 감지 (전 3개월 평균 대비 1.5배 초과) ──────
-    const anomalyCategories = useMemo(() => {
-        const past3 = monthlyData.slice(2, 5);
-        const avgMap: Record<string, number> = {};
-        for (const m of past3) {
-            transactions
-                .filter((t) => t.type === "expense" && t.date.startsWith(m.ym))
-                .forEach((t) => {
-                    avgMap[t.category] = (avgMap[t.category] || 0) + t.amount;
-                });
-        }
-        Object.keys(avgMap).forEach((k) => {
-            avgMap[k] = avgMap[k] / 3;
-        });
-        return expenseByCategory
-            .filter(({cat, amt}) => {
-                const avg = avgMap[cat];
-                return avg && avg > 0 && amt > avg * 1.5 && amt > 10000;
-            })
-            .map(({cat, amt}) => ({
-                cat,
-                amt,
-                avg: Math.round(avgMap[cat]),
-                ratio: Math.round((amt / avgMap[cat]) * 100),
-            }));
-    }, [expenseByCategory, monthlyData, transactions]);
+    // ── 소비 이상 감지 (지난 3개월 평균 대비 1.5배 초과, 소비만) ──────
+    const anomalyCategories = useMemo(
+        () =>
+            findSpendingAnomalies(
+                currentExpense,
+                monthlyData
+                    .slice(2, 5)
+                    .map((m) =>
+                        transactions.filter((t) => t.date.startsWith(m.ym)),
+                    ),
+            ),
+        [currentExpense, monthlyData, transactions],
+    );
 
     // ── 일별 지출 히트맵 ──────────────────────────────────
     const dayHeatmapData = useMemo(() => {
@@ -1170,23 +1157,10 @@ export default function Analytics({
 
                     {/* 6개월 트렌드 차트 */}
                     <div className="bg-surface rounded-2xl p-5">
-                        <p className="text-[15px] font-bold text-white mb-1">
+                        {/* 범례는 차트가 선 색 그대로 그린다 */}
+                        <p className="text-[15px] font-bold text-white mb-4">
                             최근 6개월 트렌드
                         </p>
-                        <div className="flex items-center gap-4 mb-4">
-                            <div className="flex items-center gap-1.5">
-                                <div className="w-2.5 h-2.5 rounded-full bg-action text-on-action" />
-                                <span className="text-xs text-muted">
-                                    수입
-                                </span>
-                            </div>
-                            <div className="flex items-center gap-1.5">
-                                <div className="w-2.5 h-2.5 rounded-full bg-tone-red" />
-                                <span className="text-xs text-muted">
-                                    지출
-                                </span>
-                            </div>
-                        </div>
                         <TrendAreaChart
                             data={monthlyData}
                             currentYM={yearMonth}
@@ -1805,14 +1779,7 @@ export default function Analytics({
                         </>
                     )}
 
-                    {expenseByCategory.length > 0 && (
-                        <div className="bg-surface rounded-2xl p-5">
-                            <p className="text-[15px] font-bold text-white mb-4">
-                                카테고리 비율
-                            </p>
-                            <DonutChart data={expenseByCategory} />
-                        </div>
-                    )}
+                    {/* 카테고리 비율 도넛은 맨 위 '유출을 나눠 보기'가 같은 내용을 보여 주므로 두지 않는다 */}
 
                     {/* 소비 이상 감지 */}
                     {anomalyCategories.length > 0 && (
@@ -1827,7 +1794,7 @@ export default function Analytics({
                                 </span>
                             </div>
                             <p className="text-[11px] text-muted mb-3">
-                                최근 3개월 평균 대비 1.5배 초과
+                                최근 3개월 중 기록한 달의 평균 대비 1.5배 초과
                             </p>
                             <div className="space-y-2.5">
                                 {anomalyCategories.map(
@@ -1850,7 +1817,7 @@ export default function Analytics({
                                                 </div>
                                                 <p className="text-[9px] text-muted">
                                                     이번달 {fmtFull(amt)}원 vs
-                                                    3개월 평균 {fmtFull(avg)}원
+                                                    월평균 {fmtFull(avg)}원
                                                 </p>
                                             </div>
                                         </div>
@@ -2407,7 +2374,7 @@ export default function Analytics({
                                             margin={{
                                                 top: 0,
                                                 right: 12,
-                                                left: -16,
+                                                left: 0,
                                                 bottom: 0,
                                             }}
                                         >
@@ -2496,7 +2463,7 @@ export default function Analytics({
                                             margin={{
                                                 top: 0,
                                                 right: 12,
-                                                left: -16,
+                                                left: 0,
                                                 bottom: 0,
                                             }}
                                         >

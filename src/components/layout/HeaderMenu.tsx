@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { User } from 'firebase/auth'
-import { CreditCard, DatabaseBackup, FileDown, LogOut, Menu, Target, Trash2 } from 'lucide-react'
+import { CircleHelp, CreditCard, DatabaseBackup, FileDown, LogOut, Menu, Target, Trash2 } from 'lucide-react'
 
 interface Props {
   user: User | null
@@ -13,12 +13,15 @@ interface Props {
   onLogin: () => void
   /** 메뉴 버튼에 손을 올리면 가져오기 모듈을 미리 받는다 */
   onPrefetchImport: () => void
+  onOpenHelp: () => void
+  /** 메뉴 버튼에 손을 올리면 사용 가이드 모듈도 미리 받는다 */
+  onPrefetchHelp: () => void
 }
 
 const ITEM_CLASS = 'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors text-left'
 
-/** 헤더 오른쪽 메뉴(가져오기·결제수단·자동 분류·백업·초기화·로그아웃)와 로그인 버튼. App.tsx에서 옮겨 왔다 */
-export function HeaderMenu({ user, onOpenImport, onOpenPaymentMethods, onOpenAutoCategoryRules, onOpenBackup, onReset, onLogout, onLogin, onPrefetchImport }: Props) {
+/** 헤더 오른쪽 메뉴(가져오기·결제수단·자동 분류·백업·사용 가이드·초기화·로그아웃)와 로그인 버튼. App.tsx에서 옮겨 왔다 */
+export function HeaderMenu({ user, onOpenImport, onOpenPaymentMethods, onOpenAutoCategoryRules, onOpenBackup, onReset, onLogout, onLogin, onPrefetchImport, onOpenHelp, onPrefetchHelp }: Props) {
   const [open, setOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -32,6 +35,11 @@ export function HeaderMenu({ user, onOpenImport, onOpenPaymentMethods, onOpenAut
   }, [open])
 
   // 항목을 고르면 메뉴를 닫고 실행한다
+  const prefetch = () => {
+    onPrefetchImport()
+    onPrefetchHelp()
+  }
+
   const select = (action: () => void) => () => {
     setOpen(false)
     action()
@@ -42,6 +50,7 @@ export function HeaderMenu({ user, onOpenImport, onOpenPaymentMethods, onOpenAut
     { label: '결제수단 관리', Icon: CreditCard, onClick: onOpenPaymentMethods },
     { label: '자동 분류 규칙', Icon: Target, onClick: onOpenAutoCategoryRules },
     { label: '백업·복원', Icon: DatabaseBackup, onClick: onOpenBackup },
+    { label: '사용 가이드', Icon: CircleHelp, onClick: onOpenHelp },
   ]
 
   return (
@@ -49,9 +58,9 @@ export function HeaderMenu({ user, onOpenImport, onOpenPaymentMethods, onOpenAut
       <div className="relative" ref={menuRef}>
         <button
           onClick={() => setOpen((v) => !v)}
-          onMouseEnter={onPrefetchImport}
-          onFocus={onPrefetchImport}
-          onTouchStart={onPrefetchImport}
+          onMouseEnter={prefetch}
+          onFocus={prefetch}
+          onTouchStart={prefetch}
           aria-label="메뉴"
           aria-expanded={open}
           className="w-8 h-8 rounded-xl bg-raised hover:bg-tone-hover transition-colors border border-[rgba(255,255,255,0.06)] flex items-center justify-center overflow-hidden"
