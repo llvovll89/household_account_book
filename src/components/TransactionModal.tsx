@@ -512,7 +512,7 @@ export default function TransactionModal({ transaction, onSave, onClose, customE
                 type="button"
                 onClick={() => setShowTemplates((v) => !v)}
                 aria-label="템플릿"
-                className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${showTemplates ? 'bg-tone-blue/20 text-accent' : 'bg-raised text-muted'}`}
+                className={`tap-target w-8 h-8 rounded-full flex items-center justify-center transition-colors ${showTemplates ? 'bg-tone-blue/20 text-accent' : 'bg-raised text-muted'}`}
               >
                 <Bookmark size={15} />
               </button>
@@ -706,7 +706,7 @@ export default function TransactionModal({ transaction, onSave, onClose, customE
                   <button
                     type="button"
                     onClick={onOpenPaymentMethodsModal}
-                    className="px-2.5 py-1 rounded-lg bg-tone-blue/18 text-[11px] font-semibold text-accent border border-tone-blue/25 shrink-0 hover:bg-tone-blue/28 transition-colors"
+                    className="tap-target px-2.5 py-1 rounded-lg bg-tone-blue/18 text-[11px] font-semibold text-accent border border-tone-blue/25 shrink-0 hover:bg-tone-blue/28 transition-colors"
                   >
                     결제수단 관리
                   </button>
@@ -843,7 +843,7 @@ export default function TransactionModal({ transaction, onSave, onClose, customE
                   <button
                     type="button"
                     onClick={onOpenCategoryModal}
-                    className="px-2.5 py-1 rounded-lg bg-tone-blue/18 text-[11px] font-semibold text-accent border border-tone-blue/25 shrink-0 hover:bg-tone-blue/28 transition-colors"
+                    className="tap-target px-2.5 py-1 rounded-lg bg-tone-blue/18 text-[11px] font-semibold text-accent border border-tone-blue/25 shrink-0 hover:bg-tone-blue/28 transition-colors"
                   >
                     카테고리 관리
                   </button>

@@ -651,25 +651,19 @@ export default function App() {
         [],
     );
 
+    // 헤더의 차액은 이달 수입 − 지출이다 (지난달까지의 누적은 넣지 않는다)
     const {monthIncome, monthExpense, monthBalance} = useMemo(() => {
-        const cutoff = `${yearMonth}-01`;
         let income = 0,
-            expense = 0,
-            opening = 0;
-        const monthly: Transaction[] = [];
+            expense = 0;
         for (const t of transactions) {
-            if (t.date < cutoff) {
-                opening += t.type === "income" ? t.amount : -t.amount;
-            } else if (t.date.startsWith(yearMonth)) {
-                monthly.push(t);
-                if (t.type === "income") income += t.amount;
-                else expense += t.amount;
-            }
+            if (!t.date.startsWith(yearMonth)) continue;
+            if (t.type === "income") income += t.amount;
+            else expense += t.amount;
         }
         return {
             monthIncome: income,
             monthExpense: expense,
-            monthBalance: opening + income - expense,
+            monthBalance: income - expense,
         };
     }, [transactions, yearMonth]);
     const monthCardDue = useMemo(
@@ -825,6 +819,8 @@ export default function App() {
                                     }
                                     onLogin={() => setShowAuthModal(true)}
                                     onPrefetchImport={prefetchImportUtilities}
+                                    onOpenHelp={() => dispatchUI({type: "SET_HELP", value: true})}
+                                    onPrefetchHelp={prefetchHelp}
                                 />
                             </div>
                         </div>
@@ -1042,18 +1038,6 @@ export default function App() {
                             );
                         })()}
 
-                    <button
-                        onClick={() =>
-                            dispatchUI({type: "SET_HELP", value: true})
-                        }
-                        onMouseEnter={prefetchHelp}
-                        onFocus={prefetchHelp}
-                        onTouchStart={prefetchHelp}
-                        aria-label="사용 가이드"
-                        className="pointer-events-auto absolute left-5 bottom-fab-safe w-11 h-11 bg-surface border border-white/10 hover:bg-tone-chip active:scale-95 text-muted hover:text-white rounded-full flex items-center justify-center transition-all text-sm font-bold"
-                    >
-                        ?
-                    </button>
                 </div>
             </div>
 
@@ -1362,7 +1346,7 @@ export default function App() {
                             <button
                                 aria-label="로그인 모달 닫기"
                                 onClick={() => setShowAuthModal(false)}
-                                className="auth-secondary text-xs font-bold"
+                                className="tap-target auth-secondary text-xs font-bold"
                             >
                                 닫기
                             </button>

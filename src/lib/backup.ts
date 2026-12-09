@@ -55,7 +55,7 @@ const memo = object({ id: nonempty, title: text, content: text, pinned: bool, cr
 const budget = object({ category: nonempty, limit: money, carryover: optional(bool), yearMonth: optional(month) })
 const recurring = object({ ...baseEntry, frequency: optional(choice('monthly', 'weekly', 'biweekly')), dayOfMonth: day, weekday: optional(range(0, 6)), lastAppliedMonth: emptyOr(month), lastAppliedDate: optional(emptyOr(date)), creditBillingDay: optional(day) })
 const subscription = object({ id: nonempty, name: nonempty, amount: decimal, currency: choice('KRW', 'USD'), billingDay: day, cycle: optional(choice('monthly', 'yearly')), billingMonth: optional(range(1, 12)), recurringId: optional(text), category: nonempty, memo: text, color: optional(text), createdAt: money })
-const goal = object({ id: nonempty, name: nonempty, targetAmount: money, currentAmount: money, emoji: text, color: text, deadline: optional(emptyOr(date)), memo: text, createdAt: money, linkedCategory: optional(text), linkedTags: optional(list(text)) })
+const goal = object({ id: nonempty, name: nonempty, targetAmount: money, currentAmount: money, startAmount: optional(money), emoji: text, color: text, deadline: optional(emptyOr(date)), memo: text, createdAt: money, linkedCategory: optional(text), linkedTags: optional(list(text)) })
 const settings = object({
   payday: nullable((v, p) => v === 'last' ? v : day(v, p)), cardBillingDay: nullable(day),
   userPaymentMethods: list(object({ id: nonempty, type: choice('cash', 'check', 'credit', 'transfer'), label: nonempty, billingDay: optional(day), openingBalance: optional(integer), balanceAsOf: optional(date) }), byId),

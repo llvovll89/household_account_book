@@ -6,7 +6,7 @@ import {fmt, generateId, parseYmdLocal} from "../lib/format";
 import {showToast} from "../lib/toast";
 import EmptyState from "./ui/EmptyState";
 import { InlineDialog } from './ui/InlineDialog'
-import { getGoalAutoAmounts, getRecentLinkedTransactions } from "../lib/goals";
+import { estimateGoalCompletion, getGoalAutoAmounts, getRecentLinkedTransactions } from "../lib/goals";
 
 interface Props {
     goals: SavingsGoal[];
@@ -211,6 +211,7 @@ export default function GoalsView({
                     deadline: form.deadline || undefined,
                     linkedCategory,
                     linkedTags,
+                    startAmount: current,
                     createdAt: Date.now(),
                 },
             ]);
@@ -367,7 +368,7 @@ export default function GoalsView({
                         <div className="flex justify-end">
                             <button
                                 onClick={() => setSortByPct((v) => !v)}
-                                className={`text-[11px] font-bold px-3 py-1.5 rounded-xl transition-colors ${sortByPct ? "bg-tone-blue/20 text-accent" : "bg-raised text-muted"}`}
+                                className={`tap-target text-[11px] font-bold px-3 py-1.5 rounded-xl transition-colors ${sortByPct ? "bg-tone-blue/20 text-accent" : "bg-raised text-muted"}`}
                             >
                                 {sortByPct ? "달성률 순" : "등록 순"}
                             </button>
@@ -514,7 +515,7 @@ export default function GoalsView({
                                                 <button
                                                     onClick={() => openEdit(g)}
                                                     aria-label={`${g.name} 목표 수정`}
-                                                    className="w-9 h-9 rounded-lg bg-raised flex items-center justify-center text-muted hover:text-white transition-colors"
+                                                    className="tap-target-y w-9 h-9 rounded-lg bg-raised flex items-center justify-center text-muted hover:text-white transition-colors"
                                                 >
                                                     <Pencil size={11} />
                                                 </button>
@@ -523,7 +524,7 @@ export default function GoalsView({
                                                         handleDelete(g.id)
                                                     }
                                                     aria-label={`${g.name} 목표 삭제`}
-                                                    className="w-9 h-9 rounded-lg bg-raised flex items-center justify-center text-muted hover:text-tone-red transition-colors"
+                                                    className="tap-target-y w-9 h-9 rounded-lg bg-raised flex items-center justify-center text-muted hover:text-tone-red transition-colors"
                                                 >
                                                     <Trash2 size={11} />
                                                 </button>
@@ -651,22 +652,14 @@ export default function GoalsView({
                                 {!done &&
                                     g.currentAmount > 0 &&
                                     (() => {
-                                        const daysSince = Math.max(
-                                            1,
-                                            (Date.now() - g.createdAt) /
-                                                86400000,
-                                        );
-                                        const dailyRate =
-                                            g.currentAmount / daysSince;
-                                        const remaining =
-                                            g.targetAmount - g.currentAmount;
-                                        if (dailyRate <= 0 || remaining <= 0)
-                                            return null;
-                                        const daysLeft = Math.ceil(
-                                            remaining / dailyRate,
-                                        );
-                                        const est = new Date();
-                                        est.setDate(est.getDate() + daysLeft);
+                                        const estimate =
+                                            estimateGoalCompletion(
+                                                g,
+                                                g.currentAmount,
+                                            );
+                                        if (!estimate) return null;
+                                        const { daysLeft, date: est } =
+                                            estimate;
                                         return (
                                             <div className="mt-2 pt-2 border-t border-white/5 flex items-center justify-between">
                                                 <span className="text-[10px] text-muted">

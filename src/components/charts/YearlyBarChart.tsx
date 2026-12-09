@@ -49,7 +49,7 @@ export default function YearlyBarChart({ data, currentYM }: Props) {
   return (
     <div role="img" aria-label="월별 수입/지출 비교 막대 그래프">
     <ResponsiveContainer width="100%" height={130}>
-      <BarChart data={data} margin={{ top: 4, right: 12, left: -24, bottom: 0 }} barCategoryGap="18%" barGap={2}>
+      <BarChart data={data} margin={{ top: 4, right: 12, left: 0, bottom: 0 }} barCategoryGap="18%" barGap={2}>
         <CartesianGrid {...GRID_PROPS} />
         <XAxis
           dataKey="label"
@@ -72,7 +72,7 @@ export default function YearlyBarChart({ data, currentYM }: Props) {
           axisLine={false}
           tickLine={false}
           tickFormatter={fmtKRW}
-          width={38}
+          width={44}
         />
         <ReferenceLine y={0} stroke="rgba(255,255,255,0.1)" />
         <Tooltip

@@ -119,10 +119,10 @@ export const CATEGORY_COLOR: Record<string, { bg: string; text: string }> = {
   통신비: { bg: 'rgba(155,126,255,0.15)', text: 'var(--category-violet)' },
   의료비: { bg: 'rgba(242,82,96,0.15)', text: 'var(--category-red)' },
   쇼핑: { bg: 'rgba(240,110,196,0.15)', text: 'var(--category-pink)' },
-  '문화/여가': { bg: 'rgba(61,154,255,0.15)', text: 'var(--category-blue)' },
+  '문화/여가': { bg: 'color-mix(in srgb, var(--category-lime) 15%, transparent)', text: 'var(--category-lime)' },
   교육: { bg: 'rgba(0,212,255,0.15)', text: 'var(--category-cyan)' },
   저축: { bg: 'rgba(42,207,106,0.15)', text: 'var(--category-green)' },
-  대출: { bg: 'rgba(245,190,58,0.15)', text: 'var(--category-gold)' },
+  대출: { bg: 'color-mix(in srgb, var(--category-indigo) 15%, transparent)', text: 'var(--category-indigo)' },
   보험: { bg: 'rgba(31,217,180,0.15)', text: 'var(--category-teal)' },
   기타지출: { bg: 'rgba(139,149,161,0.12)', text: 'var(--category-muted)' },
   아이디어: { bg: 'rgba(245,190,58,0.15)', text: 'var(--category-gold)' },
@@ -139,6 +139,7 @@ export interface SavingsGoal {
   name: string          // 목표명 (예: 제주도 여행)
   targetAmount: number  // 목표 금액
   currentAmount: number // 현재 저축된 금액
+  startAmount?: number  // 목표를 만들 때 이미 있던 금액. 완료 예상 속도에서 뺀다 (없으면 0)
   emoji: string         // 이모지 아이콘
   color: string         // 카드 강조색 (hex)
   deadline?: string     // 목표 기한 YYYY-MM-DD (선택)

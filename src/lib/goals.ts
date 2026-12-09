@@ -41,3 +41,27 @@ export function getRecentLinkedTransactions(goals: SavingsGoal[], transactions: 
   }
   return map
 }
+
+/** 완료 예상을 보여 주기 전에 필요한 최소 기간(일). 너무 짧으면 한두 번 넣은 금액이 속도로 부풀려진다 */
+export const GOAL_ESTIMATE_MIN_DAYS = 30
+
+/**
+ * 목표를 만든 뒤 모은 속도((현재 금액 − 시작 금액) ÷ 지난 일수)로 완료 시점을 추정한다.
+ * - 시작 금액은 목표를 만들 때 이미 있던 돈이라 속도에서 뺀다 (오늘 62만 원으로 시작하면 "2일 후 완료"가 나오던 문제)
+ * - startAmount가 없는 예전 목표는 0으로 본다. 그래서 만든 지 GOAL_ESTIMATE_MIN_DAYS일이 안 됐으면 추정하지 않는다
+ */
+export function estimateGoalCompletion(
+  goal: Pick<SavingsGoal, 'createdAt' | 'targetAmount' | 'startAmount'>,
+  currentAmount: number,
+  now: number = Date.now(),
+): { daysLeft: number; date: Date } | null {
+  const daysSince = (now - goal.createdAt) / 86_400_000
+  if (daysSince < GOAL_ESTIMATE_MIN_DAYS) return null
+  const remaining = goal.targetAmount - currentAmount
+  const dailyRate = (currentAmount - (goal.startAmount ?? 0)) / daysSince
+  if (remaining <= 0 || dailyRate <= 0) return null
+  const daysLeft = Math.ceil(remaining / dailyRate)
+  const date = new Date(now)
+  date.setDate(date.getDate() + daysLeft)
+  return { daysLeft, date }
+}
